@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#008080">
+<title>ssh dad@bday-srv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal: #008080;
+  --face: #c0c0c0;
+  --navy: #000080;
+  --navy2: #1084d0;
+  --pink: #ff5fa8;
+  --pink-hi: #ff9ccb;
+  --pink-glow: 0 0 6px rgba(255, 95, 168, .7), 0 0 22px rgba(255, 95, 168, .3);
+  --ui: 12px/1.25 Tahoma, "MS Sans Serif", "Segoe UI", Verdana, Arial, sans-serif;
+  --term: "VT323", "Courier New", ui-monospace, Consolas, monospace;
+  --mono: "Share Tech Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* terminal palette (classic PuTTY-ish) */
+  --t-bg: #000;
+  --t-fg: #c4c4c4;
+  --t-hi: #fff;
+  --t-green: #55ff55;
+  --t-blue: #6fa8ff;
+  --t-cyan: #55ffff;
+  --t-amber: #ffb86c;
+  --t-red: #ff5555;
+  --t-pink: #ff79c6;
+  --t-dim: #8a8a8a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; max-width: 100%; overflow: hidden; background: var(--teal); }
+body { font: var(--ui); color: #000; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; }
+
+/* ---------- Win98 bevels ---------- */
+.raised, .b98 { background: var(--face); box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
+.b98 { border: 0; border-radius: 0; cursor: default; touch-action: manipulation; }
+.b98:active, .b98.pressed { box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080; }
+.b98:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+
+/* ---------- shell of the PC ---------- */
+#app {
+  position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--teal);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  transition: opacity .9s ease;
+}
+#desktop { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--teal); }
+
+/* desktop icons */
+#icons { list-style: none; margin: 0; padding: 12px 6px; position: absolute; left: 0; top: 0; display: flex; flex-direction: column; gap: 8px; z-index: 1; }
+.dicon { width: 92px; padding: 4px 2px 3px; background: transparent; border: 1px solid transparent; color: #fff; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; touch-action: manipulation; }
+.dicon svg { width: 32px; height: 32px; }
+.dicon span { font: var(--ui); text-shadow: 1px 1px #000; padding: 1px 2px; overflow-wrap: normal; word-break: normal; }
+.dicon:focus { outline: none; }
+.dicon.sel span, .dicon:focus-visible span { background: var(--navy); outline: 1px dotted #ff0; text-shadow: none; }
+.dicon.sel svg { filter: brightness(.7) sepia(1) hue-rotate(190deg) saturate(3); }
+
+/* the PuTTY window */
+#win {
+  position: absolute; z-index: 5; display: flex; flex-direction: column; padding: 3px; background: var(--face);
+  box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 4px 4px 0 rgba(0, 0, 0, .28);
+}
+#win[hidden] { display: none; }
+#win.max { inset: 0 !important; width: auto !important; height: auto !important; box-shadow: none; }
+#titlebar {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 4px; height: 20px; padding: 1px 2px 1px 3px; color: #fff; font-weight: 700; user-select: none; -webkit-user-select: none; touch-action: none;
+  background: linear-gradient(90deg, var(--navy), var(--navy2));
+}
+#win:not(.active) #titlebar { background: linear-gradient(90deg, #808080, #b8b8b8); color: #dcdcdc; }
+.ticon { width: 16px; height: 16px; flex: 0 0 auto; }
+#ttitle { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbtns { display: flex; gap: 2px; }
+.tbtns .tbtn:nth-child(3) { margin-left: 2px; }
+.tbtn { width: 16px; height: 14px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--face); border: 0; border-radius: 0; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; touch-action: manipulation; }
+.tbtn:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080; }
+.tbtn svg { width: 8px; height: 8px; }
+.wbody { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 3px; background: var(--t-bg); box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #000, inset -2px -2px #dfdfdf; padding: 2px; }
+
+/* ---------- the terminal itself ---------- */
+#term {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; outline: none; padding: 6px 8px 10px; color: var(--t-fg); background: var(--t-bg);
+  font: 20px/1.08 var(--term); letter-spacing: 0; user-select: text; -webkit-user-select: text;
+  scrollbar-color: var(--face) #dcdcdc;
+}
+#term::-webkit-scrollbar { width: 16px; }
+#term::-webkit-scrollbar-track { background: repeating-conic-gradient(#c0c0c0 0 25%, #fff 0 50%) 0 0 / 2px 2px; }
+#term::-webkit-scrollbar-thumb { background: var(--face); box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
+#term::-webkit-scrollbar-button:single-button { height: 16px; background-color: var(--face); background-repeat: no-repeat; background-position: center; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
+#term::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M3.5 0L7 4H0z'/%3E%3C/svg%3E"); }
+#term::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7L3.5 4z'/%3E%3C/svg%3E"); }
+#out { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+#out .ln { min-height: 1.08em; }
+#out .err { color: var(--t-amber); }
+#out .cmd .t { color: var(--t-hi); }
+#out .sys { color: var(--t-dim); }
+.u { color: var(--t-green); font-weight: 400; text-shadow: .4px 0 0 var(--t-green); }
+.p { color: var(--t-blue); text-shadow: .4px 0 0 var(--t-blue); }
+.c1 { color: var(--t-hi); }
+.c2 { color: var(--t-dim); }
+.c31 { color: var(--t-amber); }
+.c1-31 { color: var(--t-red); text-shadow: .4px 0 0 var(--t-red); }
+.c33 { color: var(--t-amber); }
+.c1-34 { color: var(--t-blue); text-shadow: .4px 0 0 var(--t-blue); }
+.c1-32 { color: var(--t-green); text-shadow: .4px 0 0 var(--t-green); }
+.c36 { color: var(--t-cyan); }
+.c1-35, .pk { color: var(--t-pink); text-shadow: .5px 0 0 var(--t-pink), 0 0 8px rgba(255, 121, 198, .45); }
+.b { color: var(--t-hi); }
+
+#row { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; }
+#ps1 { flex: 0 0 auto; white-space: pre; padding-right: .5ch; }
+#in {
+  flex: 1 1 8ch; min-width: 8ch; width: 8ch; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0;
+  background: transparent; color: var(--t-hi); font: inherit; font-size: 20px; /* >=16px keeps iOS from zooming on focus */
+  caret-color: var(--t-green); caret-shape: block; -webkit-appearance: none; appearance: none;
+}
+::selection { background: #c0c0c0; color: #000; text-shadow: none; }
+
+/* on-screen keys: a Win98 toolbar, shown on phones/tablets */
+#keys { flex: 0 0 auto; display: none; gap: 4px; padding: 5px; overflow-x: auto; background: var(--face); scrollbar-width: none; margin-top: 2px; }
+#keys::-webkit-scrollbar { display: none; }
+#keys button { flex: 0 0 auto; min-width: 40px; height: 36px; padding: 0 10px; font: 700 14px/1 Tahoma, Arial, sans-serif; background: var(--face); border: 0; border-radius: 0; box-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; touch-action: manipulation; }
+#keys button:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #000, inset -2px -2px #dfdfdf, inset 2px 2px #808080; padding-top: 2px; }
+#keys .sep { flex: 0 0 2px; background: #808080; box-shadow: 1px 0 #fff; margin: 3px 3px; }
+
+/* ---------- taskbar ---------- */
+#taskbar { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; height: 30px; padding: 2px 3px; background: var(--face); box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff; position: relative; z-index: 40; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+#start { display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px 0 4px; }
+#start b { font-weight: 700; }
+#start svg, .taskbtn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.tsep { width: 2px; height: 22px; background: #808080; box-shadow: 1px 0 #fff; margin: 0 2px; }
+.taskbtn { display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 6px; min-width: 0; width: 190px; max-width: 46%; text-align: left; }
+.taskbtn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.taskbtn.pressed { font-weight: 700; background: repeating-conic-gradient(#c0c0c0 0 25%, #fff 0 50%) 0 0 / 2px 2px; }
+.taskbtn[hidden] { display: none; }
+#tray { margin-left: auto; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; }
+#tray svg { width: 14px; height: 14px; }
+
+/* start menu */
+#startmenu { position: absolute; left: 2px; bottom: 32px; z-index: 50; display: flex; background: var(--face); box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff; padding: 3px; min-width: 190px; }
+#startmenu[hidden] { display: none; }
+.sm-banner { width: 24px; background: linear-gradient(0deg, var(--navy), var(--navy2)); display: flex; align-items: flex-end; justify-content: center; padding: 6px 0; color: #fff; }
+.sm-banner span { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 17px/1 Tahoma, Arial, sans-serif; letter-spacing: .02em; white-space: nowrap; }
+.sm-banner b { color: #c0c0c0; margin-left: 5px; font-weight: 400; }
+#startmenu ul { list-style: none; margin: 0; padding: 0; flex: 1; }
+#startmenu li button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 3px 10px 3px 6px; background: transparent; border: 0; text-align: left; font-size: 13px; }
+#startmenu li button:hover, #startmenu li button:focus-visible { background: var(--navy); color: #fff; outline: none; }
+#startmenu li button em { margin-left: auto; font-style: normal; font-size: 9px; }
+.msep { height: 2px; margin: 3px 2px; background: #808080; box-shadow: 0 1px #fff; }
+.smi { width: 24px; height: 24px; flex: 0 0 auto; display: inline-block; background: no-repeat center / 24px 24px; }
+.smi.putty { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Crect x='2.5' y='3.5' width='19' height='14' fill='%23c0c0c0' stroke='%23000'/%3E%3Crect x='4.5' y='5.5' width='15' height='10' fill='%23000'/%3E%3Cpath d='M6 8l2.5 2L6 12' fill='none' stroke='%2355ff55'/%3E%3Crect x='9' y='12' width='5' height='1' fill='%2355ff55'/%3E%3Crect x='8.5' y='19.5' width='7' height='2' fill='%23c0c0c0' stroke='%23000'/%3E%3C/svg%3E"); }
+.smi.folder { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M2.5 5.5h7l2 2h10v12h-19z' fill='%23f2d04b' stroke='%23000'/%3E%3C/svg%3E"); }
+.smi.docs { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath d='M5.5 2.5h10l4 4v15h-14z' fill='%23fff' stroke='%23000'/%3E%3Cpath d='M8 10h9M8 13h9M8 16h9' stroke='%23808080'/%3E%3C/svg%3E"); }
+.smi.gear { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Ccircle cx='12' cy='12' r='7.5' fill='%23c0c0c0' stroke='%23000'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23008080' stroke='%23000'/%3E%3C/svg%3E"); }
+.smi.help { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Ccircle cx='12' cy='12' r='9' fill='%23ffff80' stroke='%23000'/%3E%3Ctext x='12' y='17' font-size='14' font-weight='700' text-anchor='middle' font-family='Arial' fill='%23000080'%3E?%3C/text%3E%3C/svg%3E"); }
+.smi.run { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Crect x='2.5' y='5.5' width='19' height='13' fill='%23fff' stroke='%23000'/%3E%3Crect x='2.5' y='5.5' width='19' height='3' fill='%23000080'/%3E%3Cpath d='M6 13l3 2-3 2' fill='none' stroke='%23000'/%3E%3C/svg%3E"); }
+.smi.power { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Crect x='3.5' y='4.5' width='17' height='12' fill='%23c0c0c0' stroke='%23000'/%3E%3Crect x='5.5' y='6.5' width='13' height='8' fill='%23008080'/%3E%3Crect x='8.5' y='18.5' width='7' height='2' fill='%23c0c0c0' stroke='%23000'/%3E%3Crect x='10' y='1' width='4' height='7' fill='%23e2412b' stroke='%23000'/%3E%3C/svg%3E"); }
+
+/* ---------- message boxes ---------- */
+#modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0); }
+#modal[hidden] { display: none; }
+.dlg { width: min(100%, 370px); background: var(--face); padding: 3px; box-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 4px 4px 0 rgba(0, 0, 0, .35); }
+.dtitle { display: flex; align-items: center; height: 20px; padding: 1px 2px 1px 4px; color: #fff; font-weight: 700; background: linear-gradient(90deg, var(--navy), var(--navy2)); }
+.dtitle span { flex: 1; }
+.dbody { display: flex; gap: 14px; align-items: flex-start; padding: 18px 16px 14px; font-size: 13px; line-height: 1.35; }
+.dbody p { margin: 0; flex: 1; overflow-wrap: anywhere; }
+.dbody label { display: flex; align-items: center; gap: 6px; margin: 7px 0 0; }
+.dbody input[type=text] { width: 100%; margin-top: 7px; height: 24px; font: 13px Tahoma, Arial, sans-serif; border: 0; padding: 2px 4px; background: #fff; box-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #000, inset -2px -2px #dfdfdf; outline: none; }
+.ico { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 20px/1 "Times New Roman", serif; border: 1px solid #000; }
+.ico.info { background: #1b4fd1; font-style: italic; }
+.ico.error { background: #d11b1b; font-family: Arial, sans-serif; }
+.ico.warn { background: #f2c200; color: #000; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); border: 0; padding-top: 8px; font-family: Arial, sans-serif; }
+.ico.q { background: #1b4fd1; font-family: Arial, sans-serif; }
+.ico.off { background: #008080; font-family: Arial, sans-serif; }
+.dbtns { display: flex; justify-content: center; gap: 8px; padding: 0 12px 12px; }
+.dbtns button { min-width: 78px; height: 28px; padding: 0 12px; font-size: 13px; }
+.dbtns button.def { outline: 1px solid #000; outline-offset: -1px; }
+
+/* ---------- POST / boot, shutdown, BSOD ---------- */
+#post, #bye, #bsod { position: fixed; inset: 0; z-index: 100; }
+#post[hidden], #bye[hidden], #bsod[hidden] { display: none; }
+#post { background: #000; color: #b8b8b8; font: 19px/1.15 var(--term); padding: 18px 20px; white-space: pre-wrap; overflow: hidden; cursor: default; }
+#post .hl { color: #fff; }
+#bye { background: #000; color: #ff9d00; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 700 clamp(22px, 5vw, 34px)/1.3 Arial, Helvetica, sans-serif; cursor: pointer; }
+#bye p { margin: 0 0 18px; }
+#bye small { color: #7a7a7a; font: 14px Tahoma, Arial, sans-serif; font-weight: 400; }
+#bsod { background: #0000aa; color: #fff; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; }
+#bsod pre { margin: 0; font: 20px/1.3 var(--term); white-space: pre-wrap; max-width: 56ch; }
+#bsod .cur { animation: blink 1s steps(1) infinite; }
+
+/* ---------- the win sequence ---------- */
+#app.glitch { animation: glitch .95s steps(1) both; }
+@keyframes glitch {
+  0%   { transform: translate(0, 0); filter: none; }
+  8%   { transform: translate(-7px, 1px) skewX(3deg); filter: hue-rotate(60deg) saturate(2.4); clip-path: inset(0 0 62% 0); }
+  16%  { transform: translate(9px, -2px); filter: hue-rotate(-90deg) contrast(1.8); clip-path: inset(34% 0 18% 0); }
+  24%  { transform: translate(-3px, 3px) skewX(-5deg); filter: invert(1) hue-rotate(160deg); clip-path: none; }
+  32%  { transform: translate(5px, 0); filter: saturate(3); clip-path: inset(70% 0 0 0); }
+  44%  { transform: translate(-12px, -1px) scaleY(1.03); filter: hue-rotate(200deg) blur(1px); clip-path: inset(12% 0 40% 0); }
+  58%  { transform: translate(4px, 2px); filter: contrast(2.2) brightness(1.4); clip-path: none; }
+  72%  { transform: translate(-2px, 0) skewX(2deg); filter: hue-rotate(-40deg); }
+  86%  { transform: translate(1px, -1px); filter: brightness(1.8); }
+  100% { transform: none; filter: none; clip-path: none; }
+}
+#app.fade { opacity: 0; pointer-events: none; }
+html.won, html.won body { background: #060309; }
+.bar { color: var(--t-pink); }
+
+#card {
+  position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; background: radial-gradient(ellipse at 50% 30%, #17081a 0%, #060309 72%);
+  opacity: 0; transition: opacity 1.2s ease; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#card[hidden] { display: none; }
+#card.show { opacity: 1; }
+.card-in { margin: auto; width: min(100%, 44rem); padding: 34px 22px 44px; }
+#card-h { margin: 0 0 .5em; font: 400 clamp(38px, 9.5vw, 72px)/1 var(--term); letter-spacing: .01em; color: var(--pink-hi); text-shadow: var(--pink-glow); overflow-wrap: anywhere; }
+#msg { margin: 0; min-height: 6em; white-space: pre-wrap; overflow-wrap: anywhere; color: #ffe3f1; font: clamp(17px, 4.6vw, 20px)/1.62 var(--mono); text-shadow: 0 0 6px rgba(255, 150, 200, .28); max-width: 62ch; }
+#msg.typing::after { content: ""; display: inline-block; width: .6ch; height: 1.1em; margin-left: 2px; vertical-align: -.18em; background: var(--pink-hi); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+#sig { margin: 1.4em 0 0; color: var(--pink); font: 400 clamp(24px, 6vw, 32px)/1.2 var(--term); text-shadow: var(--pink-glow); opacity: 0; transition: opacity 1s ease; }
+#sig.show { opacity: 1; }
+#replay { margin-top: 2.2em; font: 14px var(--mono); color: var(--pink-hi); background: transparent; padding: 7px 16px; border: 1px solid rgba(255, 95, 168, .5); border-radius: 4px; opacity: .8; cursor: pointer; text-shadow: var(--pink-glow); touch-action: manipulation; }
+#replay:hover { opacity: 1; background: rgba(255, 95, 168, .12); }
+#replay:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 70; pointer-events: none; }
+
+/* ---------- phones & tablets: one maximised window, big tap targets ---------- */
+@media (pointer: coarse), (max-width: 700px) {
+  .dicon { width: 100px; }
+  .dicon span { font-size: 13px; }
+  #win { inset: 0 !important; width: auto !important; height: auto !important; box-shadow: none; }
+  #bmax { display: none; }
+  #keys { display: flex; }
+  #taskbar { height: 40px; }
+  #start, .taskbtn, #tray { height: 32px; }
+  .tbtn { width: 22px; height: 20px; }
+  #titlebar { height: 26px; font-size: 13px; }
+  .taskbtn { width: auto; flex: 1 1 0; max-width: none; }
+  #tray span, #tray time { font-size: 12px; }
+  #term { padding: 6px 6px 10px; }
+}
+@media (max-width: 420px) {
+  #ps1 { flex-basis: 100%; padding: 0; }
+  #in { flex-basis: 100%; width: 100%; }
+  #tray svg { display: none; }
+}
+#app.kbd #taskbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #app, #card, #sig { transition: none; }
+  #msg.typing::after, #bsod .cur { animation: none; }
+  #app.glitch { animation: none; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="desktop">
+    <ul id="icons">
+      <li><button type="button" class="dicon" data-open="computer"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><rect x="4.5" y="3.5" width="23" height="17" fill="#c0c0c0" stroke="#000"/><rect x="6.5" y="5.5" width="19" height="13" fill="#0a8a8a" stroke="#000"/><rect x="9.5" y="22.5" width="13" height="3" fill="#c0c0c0" stroke="#000"/><rect x="4.5" y="25.5" width="23" height="4" fill="#c0c0c0" stroke="#000"/><rect x="21" y="27" width="4" height="1" fill="#008000"/></svg><span>My Computer</span></button></li>
+      <li><button type="button" class="dicon" data-open="bin"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><path d="M8.5 9.5h15l-2 19h-11z" fill="#c8d6d6" stroke="#000"/><rect x="6.5" y="6.5" width="19" height="3" fill="#c0c0c0" stroke="#000"/><rect x="13.5" y="4.5" width="5" height="2" fill="#c0c0c0" stroke="#000"/><path d="M12 12v13M16 12v13M20 12v13" stroke="#808080"/></svg><span>Recycle Bin</span></button></li>
+      <li><button type="button" class="dicon" data-open="network"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><rect x="2.5" y="4.5" width="14" height="10" fill="#c0c0c0" stroke="#000"/><rect x="4.5" y="6.5" width="10" height="6" fill="#0a8a8a" stroke="#000"/><rect x="15.5" y="15.5" width="14" height="10" fill="#c0c0c0" stroke="#000"/><rect x="17.5" y="17.5" width="10" height="6" fill="#0a8a8a" stroke="#000"/><path d="M9.5 15v6h6M22.5 25v3h-12" fill="none" stroke="#000"/></svg><span>Network Neighborhood</span></button></li>
+      <li><button type="button" class="dicon" data-open="putty"><svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true"><rect x="3.5" y="4.5" width="25" height="19" fill="#c0c0c0" stroke="#000"/><rect x="5.5" y="6.5" width="21" height="15" fill="#000" stroke="#000"/><path d="M8 10l3 2-3 2" fill="none" stroke="#55ff55"/><rect x="13" y="15" width="5" height="1" fill="#55ff55"/><rect x="11.5" y="25.5" width="9" height="2" fill="#c0c0c0" stroke="#000"/><rect x="7.5" y="27.5" width="17" height="2" fill="#c0c0c0" stroke="#000"/></svg><span>PuTTY</span></button></li>
+    </ul>
+
+    <section id="win" class="active" aria-label="PuTTY terminal window">
+      <header id="titlebar">
+        <svg class="ticon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="9" fill="#c0c0c0" stroke="#000"/><rect x="3" y="4" width="10" height="6" fill="#000"/><path d="M4 5.5l1.5 1L4 7.5" fill="none" stroke="#55ff55" stroke-width=".8"/><rect x="5.5" y="12.5" width="5" height="2" fill="#c0c0c0" stroke="#000"/></svg>
+        <span id="ttitle">dad@bday-srv:5151 - PuTTY</span>
+        <div class="tbtns">
+          <button type="button" id="bmin" class="tbtn" aria-label="Minimize"><svg viewBox="0 0 8 8" aria-hidden="true"><rect x="0" y="6" width="6" height="2" fill="#000"/></svg></button>
+          <button type="button" id="bmax" class="tbtn" aria-label="Maximize"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M.5.5h8v8h-8z" fill="none" stroke="#000"/><rect x="0" y="0" width="9" height="2" fill="#000"/></svg></button>
+          <button type="button" id="bclose" class="tbtn x" aria-label="Close"><svg viewBox="0 0 8 7" aria-hidden="true"><path d="M0 0h2l2 2 2-2h2L5 3.5 8 7H6L4 5 2 7H0l3-3.5z" fill="#000"/></svg></button>
+        </div>
+      </header>
+      <div class="wbody">
+        <main id="term" aria-label="terminal" tabindex="-1">
+          <div id="out" role="log" aria-live="polite"></div>
+          <form id="row" autocomplete="off">
+            <label id="ps1" for="in"></label>
+            <input id="in" type="text" enterkeyhint="send" inputmode="text" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="command line" autofocus>
+          </form>
+        </main>
+        <nav id="keys" aria-label="on-screen keys">
+          <button type="button" tabindex="-1" data-k="Tab">Tab</button>
+          <button type="button" tabindex="-1" data-k="ArrowUp" aria-label="previous command">&#8593;</button>
+          <button type="button" tabindex="-1" data-k="ArrowDown" aria-label="next command">&#8595;</button>
+          <button type="button" tabindex="-1" data-k="Ctrl+C">^C</button>
+          <button type="button" tabindex="-1" data-k="Ctrl+L">^L</button>
+          <span class="sep"></span>
+          <button type="button" tabindex="-1" data-ins="|">|</button>
+          <button type="button" tabindex="-1" data-ins="&gt;">&gt;</button>
+          <button type="button" tabindex="-1" data-ins="~">~</button>
+          <button type="button" tabindex="-1" data-ins="/">/</button>
+          <button type="button" tabindex="-1" data-ins="-">-</button>
+          <button type="button" tabindex="-1" data-ins="*">*</button>
+          <button type="button" tabindex="-1" data-ins="$">$</button>
+        </nav>
+      </div>
+    </section>
+  </div>
+
+  <footer id="taskbar">
+    <button type="button" id="start" class="b98" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="2" width="6" height="6" fill="#e2412b"/><rect x="8" y="1" width="7" height="7" fill="#3aa335"/><rect x="1" y="9" width="6" height="6" fill="#1b6fd1"/><rect x="8" y="9" width="7" height="6" fill="#f2c200"/></svg><b>Start</b></button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button type="button" id="task" class="b98 taskbtn pressed"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="9" fill="#c0c0c0" stroke="#000"/><rect x="3" y="4" width="10" height="6" fill="#000"/><rect x="5.5" y="12.5" width="5" height="2" fill="#c0c0c0" stroke="#000"/></svg><span>dad@bday-srv:5151 - PuTTY</span></button>
+    <div id="tray"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="#808080" stroke="#000"/><path d="M11 5q2 3 0 6" fill="none" stroke="#000"/></svg><time id="clock">12:00 AM</time></div>
+  </footer>
+
+  <div id="startmenu" hidden role="menu">
+    <div class="sm-banner" aria-hidden="true"><span>bday-srv<b>51</b></span></div>
+    <ul>
+      <li><button type="button" role="menuitem" data-sm="putty"><i class="smi putty"></i>PuTTY</button></li>
+      <li><button type="button" role="menuitem" data-sm="programs"><i class="smi folder"></i>Programs<em>&#9656;</em></button></li>
+      <li><button type="button" role="menuitem" data-sm="documents"><i class="smi docs"></i>Documents<em>&#9656;</em></button></li>
+      <li><button type="button" role="menuitem" data-sm="settings"><i class="smi gear"></i>Settings<em>&#9656;</em></button></li>
+      <li><button type="button" role="menuitem" data-sm="help"><i class="smi help"></i>Help</button></li>
+      <li><button type="button" role="menuitem" data-sm="run"><i class="smi run"></i>Run...</button></li>
+      <li class="msep" role="separator"></li>
+      <li><button type="button" role="menuitem" data-sm="shutdown"><i class="smi power"></i>Shut Down...</button></li>
+    </ul>
+  </div>
+</div>
+
+<div id="modal" hidden></div>
+
+<section id="post" hidden aria-hidden="true"></section>
+<section id="bye" hidden>
+  <p>It's now safe to turn off<br>your computer.</p>
+  <small>(tap or press a key to switch it back on)</small>
+</section>
+<section id="bsod" hidden aria-hidden="true">
+<pre>BDAY-SRV
+
+A fatal exception 0x33 has occurred at 0028:00005151.
+The current application has been promoted to "birthday".
+
+*  Press any key to continue.
+*  Press CTRL+ALT+CAKE to restart your computer.
+   You will lose nothing. It is your birthday.
+
+
+                 Press any key to continue <span class="cur">_</span></pre>
+</section>
+
+<section id="card" hidden aria-label="Happy 51st birthday, Dad">
+  <div class="card-in">
+    <h1 id="card-h">Happy 51st birthday, Dad</h1>
+    <p id="msg"></p>
+    <p id="sig">&mdash; Ziyad // exit code 0 <span class="heart" aria-hidden="true">&#10084;</span></p>
+    <button id="replay" type="button">replay</button>
+  </div>
+</section>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script id="data">
+window.BDAY_DATA = {"v":1,"iter":150000,"boxes":{"payload":"/6WCADIZNLxX4mDFPmySwmAznfb5+cI4aCvPoJFWZACpOuqzCLK+kUdO5pc4CbfEWq2Pis1zv+68sQiLRY/nwKUndjO9PpOmUop2x1iZKMD5KLvwHidzoReAYXXkOVMYWDchgMuQ2yL5cX1mK9yGD47Kq7WSi6cbIL6NAKLaeprponjhxECO64ruiEVtqqtmojyQKnZ25ctGKhxLaMk5GZVakJcGzdWb152ErlXYBv/BglTDYbetL9piMrBmhFI5nUl3RPNJmRo/73eTawm8O/0JHwbEM75bzjQgKXWUG4yB99s8mqd0KTqrHpQKIyN0ynsqFMGiocxNUWylXPxmCe42t3FTEODmLFSNDmaHynNSGxTv70gX2zJlPEO/LGoB4XPyvfMymIYgI4JxQcjbg0R4RxTGvmlEhJrJaY/NDQXTih3ch2npKCbJK8NQmnKuVuAwOjKY+BjvvlOsj/1tJJhWkzcSmMV529Rr7VHEmlSi41hvgAcKku/Uu2AwtRCp3mWqL8JogxhXG2nfuyz1b8JkPpgq8uOUcCtXsAdh8+2jTMg0arsqYkfPUQ0VuykCsnb1kCnvQzgAhKgIQnu5l5lFHKpE58DGElN5YLhhqpya+A==","f2":"yCER+2j6GpxzyD+mglHnYcuQ61WU46ONR8xwlog8R5Qa1k8ZHwfEHskKib/aIdVY2ombt1p6sAUATntt0jjYuys=","f4":"ep/XTUW6CDha+u+TErpPmdXMjlrLzCHhK37CFE3EGHFjDX0/3jPuqQFm2MkjiAwx6CcU+fqVEN8JDOX9k6UtG78="},"f1line":"c2VudHpyYWcgMS81OiBjcmF0aHZhCg==","f3hex":"667261676d656e7420332f353a2072657665727435310a","r5prefix":"6923dd1b"};
+</script>
+<script id="engine">
+/* engine.js — pure shell engine. No DOM. Runs in the browser and in Node (tests). */
+(function (root) {
+'use strict';
+
+/* ------------------------------------------------------------------ helpers */
+const te = new TextEncoder(), td = new TextDecoder();
+const HOME = '/home/dad';
+const ERR = { ENOENT: 'No such file or directory', ENOTDIR: 'Not a directory', EACCES: 'Permission denied', EISDIR: 'Is a directory', EPERM: 'Operation not permitted' };
+const ESC = '\x1b[';
+const COLS = { dim: '2', b: '1', red: '31', grn: '1;32', yel: '33', blu: '1;34', pink: '1;35', cyan: '36', hl: '1;31' };
+const col = (c, s) => ESC + COLS[c] + 'm' + s + ESC + '0m';
+const strip = s => String(s).replace(/\x1b\[[0-9;]*m/g, '');
+const nlz = s => (s === '' || s.endsWith('\n')) ? s : s + '\n';
+const R = (out, code) => ({ out: out || '', err: '', code: code || 0 });
+const E = (err, code) => ({ out: '', err: nlz(err), code: code === undefined ? 1 : code });
+
+function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function fromB64(s) { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+const toHex = u8 => Array.from(u8, b => b.toString(16).padStart(2, '0')).join('');
+function rot13(s) { return s.replace(/[a-z]/gi, ch => { const b = ch <= 'Z' ? 65 : 97; return String.fromCharCode((ch.charCodeAt(0) - b + 13) % 26 + b); }); }
+const wrap = (s, n) => s.match(new RegExp('.{1,' + n + '}', 'g')).join('\n');
+
+const getSubtle = () => { const c = root.crypto || (typeof globalThis !== 'undefined' && globalThis.crypto); return c && c.subtle ? c.subtle : null; };
+async function kdf(pass, salt, iter) {
+  const s = getSubtle();
+  const base = await s.importKey('raw', te.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return s.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+}
+async function openBox(box, pass, iter) {
+  const s = getSubtle(); if (!s) throw new Error('nocrypto');
+  try {
+    const raw = fromB64(box);
+    const key = await kdf(pass, raw.slice(0, 16), iter);
+    return td.decode(await s.decrypt({ name: 'AES-GCM', iv: raw.slice(16, 28) }, key, raw.slice(28)));
+  } catch (e) { return null; }
+}
+async function sha256hex(u8) { const s = getSubtle(); if (!s) throw new Error('nocrypto'); return toHex(new Uint8Array(await s.digest('SHA-256', u8))); }
+
+const norm = {
+  pass: s => String(s).trim().toLowerCase(),
+  ans: s => String(s).trim(),
+  net: s => {
+    const m = String(s).match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g) || [];
+    if (m.length !== 2) return null;
+    const v = ip => ip.split('.').reduce((a, o) => a * 256 + (+o), 0);
+    return m.slice().sort((a, b) => v(a) - v(b)).join('|');
+  }
+};
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ------------------------------------------------------------------ log generators */
+function stamp(t) { const day = 9 + Math.floor(t / 86400), s = t % 86400; const p = n => String(n).padStart(2, '0'); return 'Dec ' + String(day).padStart(2, ' ') + ' ' + p(Math.floor(s / 3600)) + ':' + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60); }
+
+function genAuthLog(o) {
+  const r = mulberry32(o.seed);
+  const pick = a => a[Math.floor(r() * a.length)];
+  const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const fp = () => { let s = ''; for (let i = 0; i < 43; i++) s += B[ri(0, 63)]; return s; };
+  const ATT = ['185.220.101.34', '45.155.205.12', '193.32.162.7', '61.177.172.140', '222.186.30.57', '103.74.55.9', '91.240.118.50', '218.92.0.31', '112.85.42.74'];
+  const USERS = ['admin', 'test', 'oracle', 'ubuntu', 'postgres', 'git', 'ftpuser', 'deploy', 'pi', 'guest', 'user', 'jenkins', 'nagios'];
+  const SUDO = ['/usr/bin/apt update', '/usr/bin/apt upgrade -y', '/usr/bin/systemctl restart nginx', '/usr/bin/journalctl -u ssh', '/usr/bin/less /var/log/syslog', '/usr/sbin/reboot'];
+  const evs = [
+    () => { const ip = pick(ATT), u = pick(USERS), p = ri(2100, 31000), q = ri(30000, 65000); return [`sshd[${p}]: Invalid user ${u} from ${ip} port ${q}`, `sshd[${p}]: pam_unix(sshd:auth): check pass; user unknown`, `sshd[${p}]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=${ip}`, `sshd[${p}]: Failed password for invalid user ${u} from ${ip} port ${q} ssh2`, `sshd[${p}]: Connection closed by invalid user ${u} ${ip} port ${q} [preauth]`]; },
+    () => { const ip = pick(ATT), p = ri(2100, 31000), q = ri(30000, 65000); return [`sshd[${p}]: Failed password for root from ${ip} port ${q} ssh2`, `sshd[${p}]: Failed password for root from ${ip} port ${q} ssh2`, `sshd[${p}]: Received disconnect from ${ip} port ${q}:11: Bye Bye [preauth]`, `sshd[${p}]: Disconnected from authenticating user root ${ip} port ${q} [preauth]`]; },
+    () => { const ip = pick(ATT), p = ri(2100, 31000), q = ri(30000, 65000); return [`sshd[${p}]: Did not receive identification string from ${ip} port ${q}`]; },
+    () => { const p = ri(2100, 31000), q = ri(40000, 60000), s = ri(40, 180); return [`sshd[${p}]: Accepted publickey for dad from 10.0.51.9 port ${q} ssh2: ED25519 SHA256:${fp()}`, `sshd[${p}]: pam_unix(sshd:session): session opened for user dad(uid=1000) by (uid=0)`, `systemd-logind[612]: New session ${s} of user dad.`, `systemd-logind[612]: Removed session ${s}.`, `sshd[${p}]: pam_unix(sshd:session): session closed for user dad`]; },
+    () => { const c = pick(SUDO); return [`sudo:      dad : TTY=pts/0 ; PWD=/home/dad ; USER=root ; COMMAND=${c}`, `sudo: pam_unix(sudo:session): session opened for user root(uid=0) by dad(uid=1000)`, `sudo: pam_unix(sudo:session): session closed for user root`]; },
+    () => { const p = ri(1000, 9999); return [`CRON[${p}]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)`, `CRON[${p}]: pam_unix(cron:session): session closed for user root`]; },
+    () => { const ip = pick(ATT), p = ri(2100, 31000), q = ri(30000, 65000); return [`sshd[${p}]: error: kex_exchange_identification: Connection closed by remote host`, `sshd[${p}]: Connection closed by ${ip} port ${q}`]; }
+  ];
+  const specials = o.specials || [];
+  const ev = [];
+  let lines = 0;
+  while (lines < o.count - specials.length) {
+    const t = ri(0, o.end - 1), m = pick(evs)();
+    ev.push({ t, m, o: r() });
+    lines += m.length;
+  }
+  specials.forEach(s => ev.push({ t: s.t, m: [s.m], o: 0.5 }));
+  ev.sort((a, b) => a.t - b.t || a.o - b.o);
+  const out = [];
+  ev.forEach(e => e.m.forEach((m, i) => out.push(stamp(Math.min(o.end + 86400 * 3, e.t + (i > 1 ? 1 : 0))) + ' bday-srv ' + m)));
+  return out.join('\n') + '\n';
+}
+
+function genSyslog(seed, n) {
+  const r = mulberry32(seed);
+  const pick = a => a[Math.floor(r() * a.length)];
+  const T = [
+    'systemd[1]: Starting Daily apt download activities...', 'systemd[1]: apt-daily.service: Deactivated successfully.', 'systemd[1]: Finished Daily apt download activities.',
+    'systemd[1]: Starting Rotate log files...', 'systemd[1]: logrotate.service: Deactivated successfully.', 'systemd[1]: Started Daily Cleanup of Temporary Directories.',
+    'systemd-resolved[540]: Using degraded feature set UDP instead of UDP+EDNS0 for DNS server 10.0.5.1.', 'systemd-networkd[501]: eth0: DHCPv4 address 10.0.51.99/27 via 10.0.51.97',
+    'kernel: [UFW BLOCK] IN=eth0 OUT= MAC=02:00:51:33:51:51 SRC=185.220.101.34 DST=10.0.51.99 LEN=60 PROTO=TCP SPT=44312 DPT=23 WINDOW=1024 SYN',
+    'CRON[3351]: (root) CMD (cd / && run-parts --report /etc/cron.hourly)', 'rsyslogd: [origin software="rsyslogd" swVersion="8.2312.0"] rsyslogd was HUPed',
+    'snapd[788]: storehelpers.go:772: cannot refresh: snap has no updates available', 'chronyd[623]: Selected source 10.0.5.1', 'dbus-daemon[601]: [system] Successfully activated service \'org.freedesktop.timedate1\'',
+    'systemd[1]: Started Time & Date Service.', 'systemd[1]: systemd-timedated.service: Deactivated successfully.', 'multipathd[412]: sda: add missing path', 'sshd[611]: Server listening on 0.0.0.0 port 5151.'
+  ];
+  const out = []; let t = 3600 * 5;
+  for (let i = 0; i < n; i++) { t += Math.floor(r() * 2400) + 30; out.push(stamp(t) + ' bday-srv ' + pick(T)); }
+  return out.join('\n') + '\n';
+}
+function genKernLog(seed, n) {
+  const r = mulberry32(seed);
+  const pick = a => a[Math.floor(r() * a.length)];
+  const T = ['eth0: renamed from veth51a3f', 'audit: type=1400 audit(0.0:51): apparmor="STATUS" operation="profile_load" profile="unconfined" name="snap.lxd.hook.configure"', 'EXT4-fs (sda1): re-mounted. Quota mode: none.', 'TCP: request_sock_TCP: Possible SYN flooding on port 5151. Sending cookies.', 'perf: interrupt took too long (3351 > 2500), lowering kernel.perf_event_max_sample_rate to 51000', 'process \'/usr/bin/bday-watchd\' started with executable stack', 'IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready'];
+  const out = []; let t = 12.5;
+  for (let i = 0; i < n; i++) { t += r() * 900; out.push(stamp(Math.floor(t)) + ' bday-srv kernel: [' + (t * 1.7).toFixed(6).padStart(12, ' ') + '] ' + pick(T)); }
+  return out.join('\n') + '\n';
+}
+
+/* ------------------------------------------------------------------ git history */
+function nf(path, lines) { return `diff --git a/${path} b/${path}\nnew file mode 100644\nindex 0000000..51e69de\n--- /dev/null\n+++ b/${path}\n@@ -0,0 +1,${lines.length} @@\n` + lines.map(l => '+' + l).join('\n') + '\n'; }
+function df(path, lines) { return `diff --git a/${path} b/${path}\ndeleted file mode 100644\nindex 51e69de..0000000\n--- a/${path}\n+++ /dev/null\n@@ -1,${lines.length} +0,0 @@\n` + lines.map(l => '-' + l).join('\n') + '\n'; }
+function md(path, hdr, lines) { return `diff --git a/${path} b/${path}\nindex 3351abc..51d00e1 100644\n--- a/${path}\n+++ b/${path}\n@@ ${hdr} @@\n` + lines.join('\n') + '\n'; }
+
+function gitCommits(DATA) {
+  const D = 'Dad <dad@bday-srv>', Z = 'Ziyad <ziyad@bday-srv>';
+  const H = ['607867fd5f0d7489990be409d72da11a69ed34ca', '52f84b217cc191de1cf730dd2e351edfc8d031f7', 'd79339906a7de465944bd1413df72c5d3f502b66', 'cdfed9186f36250f9e746c15bf00be5f7a90c6f0', '94c0a1d091b1f73abe4195bf4f8a0422781d16fc', '23edd03dba4d1259439cd07937e1e19f247ff149', 'f1a91a1d72cafc00a91f01f144e653a8d2a59412', '5133f1d84b08f31705f1a6b58b7f5cd4edbceaf9', '8c3737346d2d828c8a60f11f50fdbb199887f95c', 'd03c9a63bbee25ae3f72961ff1e68afaefaa90d0', '5c1e664b88b82233b6968ae7292b65963a31219d', 'f6a2d09affd72525f51f2ca8f110b33a31e80646', 'acc4ee112e152f5e2355d302775ee21f504bbf35', '29b0b1e55e221f71d823788ab4dabf2f2ba98188', 'd0ec2142cf633b1360a9f0c62c0448cadbdb22c1'];
+  const c = [
+    [D, '2019-03-04T10:22:41', 'initial commit', '', nf('README.md', ['# legacy', '', 'Old birthday toolbox. Do not touch.'])],
+    [D, '2019-03-04T11:05:09', 'add age.py: birthday calculator v0.1', '', nf('age.py', ['from datetime import date', '', 'BORN  = date(1975, 5, 1)', 'TODAY = date.today()', '', 'def age_in_years(born, today):', '    days = (today - born).days', '    return days // 365', '', 'print(age_in_years(BORN, TODAY))'])],
+    [D, '2019-03-11T18:40:33', 'add Makefile and README', '', nf('Makefile', ['run:', '\tpython3 age.py'])],
+    [Z, '2019-04-02T09:12:57', 'fix typo in README', '', md('README.md', '-1,3 +1,3', [' # legacy', ' ', '-Old birtday toolbox. Do not touch.', '+Old birthday toolbox. Do not touch.'])],
+    [D, '2019-09-17T21:30:12', 'switch indentation to tabs', '', md('age.py', '-5,4 +5,4', [' def age_in_years(born, today):', '-    days = (today - born).days', '-    return days // 365', '+\tdays = (today - born).days', '+\treturn days // 365'])],
+    [D, '2020-01-23T08:01:44', 'add test vector for base64 helper', '', nf('tests/vectors.hex', ['68656c6c6f20776f726c640a'])],
+    [D, '2020-06-08T22:17:05', 'age.py: account for leap years', '', md('age.py', '-5,4 +5,4', [' def age_in_years(born, today):', ' \tdays = (today - born).days', '-\treturn days // 365', '+\treturn days / 365.25'])],
+    [D, '2021-02-14T16:48:19', 'debug: dump session token as hex for QA (temp)', '', nf('qa/token.hex', [DATA.f3hex])],
+    [Z, '2021-02-15T07:55:02', 'bump copyright year', '', md('README.md', '-2,2 +2,2', [' ', '-(c) 2020', '+(c) 2021'])],
+    [D, '2021-05-30T13:09:50', 'Revert "switch indentation to tabs"', 'This reverts commit 94c0a1d091b1f73abe4195bf4f8a0422781d16fc.', md('age.py', '-5,4 +5,4', [' def age_in_years(born, today):', '-\tdays = (today - born).days', '-\treturn days / 365.25', '+    days = (today - born).days', '+    return days / 365.25'])],
+    [D, '2022-08-19T19:26:31', 'add .gitignore', '', nf('.gitignore', ['__pycache__/', '*.pyc', '.env'])],
+    [D, '2023-01-09T10:03:27', 'Revert "debug: dump session token as hex for QA (temp)"', 'This reverts commit 5133f1d84b08f31705f1a6b58b7f5cd4edbceaf9.\n\nnobody should ever have seen that.', df('qa/token.hex', [DATA.f3hex])],
+    [D, '2024-11-03T23:44:08', 'age.py: floor the result (fixes #51)', '', md('age.py', '-5,4 +5,4', [' def age_in_years(born, today):', '     days = (today - born).days', '-    return days / 365.25', '+    return days // 365.25'])],
+    [Z, '2026-03-15T20:15:36', 'add TODO for the 51st birthday party', '', nf('TODO', ['- buy cake', '- invite everyone', '- hide the passphrase somewhere clever'])],
+    [D, '2026-04-29T22:58:14', 'age.py: freeze TODAY for the test-suite', '', md('age.py', '-3,4 +3,4', [' ', ' BORN  = date(1975, 5, 1)', '-TODAY = date.today()', '+TODAY = date(2026, 4, 30)      # frozen so the tests stay green'])]
+  ];
+  return c.map((x, i) => ({ h: H[i], a: x[0], d: x[1], s: x[2], b: x[3], diff: x[4] })).reverse();
+}
+function gitDate(iso) {
+  const d = new Date(iso + 'Z'), W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], p = n => String(n).padStart(2, '0');
+  return `${W[d.getUTCDay()]} ${M[d.getUTCMonth()]} ${d.getUTCDate()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} ${d.getUTCFullYear()} +0100`;
+}
+
+/* ------------------------------------------------------------------ the fake filesystem */
+const CMD_NAMES = ['alias', 'awk', 'base64', 'bash', 'cat', 'cd', 'chmod', 'clear', 'cut', 'date', 'decrypt', 'echo', 'env', 'exit', 'export', 'file', 'find', 'git', 'grep', 'head', 'help', 'hint', 'history', 'hostname', 'id', 'ifconfig', 'ip', 'logout', 'ls', 'man', 'netstat', 'ping', 'printf', 'ps', 'pwd', 'rm', 'rot13', 'sed', 'sha256sum', 'sh', 'sort', 'source', 'ss', 'ssh', 'su', 'sudo', 'tail', 'tee', 'touch', 'tr', 'type', 'uname', 'uniq', 'uptime', 'wc', 'which', 'who', 'whoami', 'xxd'];
+
+const HOSTS = `127.0.0.1       localhost
+127.0.1.1       bday-srv
+10.0.51.99      bday-srv.lan
+
+# --- the lab ---
+10.0.51.46      cake-oven
+10.0.51.33      gift-wrap
+10.0.51.64      party-lights
+10.0.15.17      printer-hp
+10.0.51.27      candle-lit
+10.0.5.1        gateway
+172.16.51.9     vpn-old
+10.0.51.130     dj-booth
+
+# The following lines are desirable for IPv6 capable hosts
+::1     ip6-localhost ip6-loopback
+fe00::0 ip6-localnet
+ff02::1 ip6-allnodes
+`;
+
+const README_PLAIN = `Dad -
+
+You have been invited to a very small,
+very 51 party. Entry takes a passphrase:
+five fragments, in order, joined with
+dashes, all lowercase:
+
+    fragment1-fragment2-fragment3-fragment4-fragment5
+
+Each fragment announces itself as
+"fragment N/5: <word>" when you earn it.
+Nothing on this box needs a password.
+Nothing needs the internet.
+Everything needs a brain.
+
+Once you hold all five, open the box:
+
+    decrypt --key <passphrase> payload.enc
+
+There is no timer. There are hints, but
+only three, for the whole game. Spend
+them like the last slice of cake.
+
+    -- Ziyad
+`;
+
+const UNLOCK_SH = `#!/bin/bash
+# unlock.sh -- subnet gate for the legacy vault (sshd on :5151)
+# owner: dad    policy: 51-A (scripts in this directory must carry the exec bit)
+
+[ -x "$0" ] || { echo "unlock.sh: refusing to run: exec bit not set (policy 51-A)" >&2; exit 126; }
+
+NET="10.0.51.0/27"
+echo "== subnet gate v2.1 =="
+echo "target network : $NET"
+echo "hosts file     : /etc/hosts"
+echo
+echo "Q: Which host in /etc/hosts sits inside $NET?"
+echo "   And what is the broadcast address of that subnet?"
+echo "   Answer as: <ip> <broadcast>"
+
+for try in 1 2 3; do
+  read -r -p "> " ANSWER
+  KEY=$(printf '%s' "$ANSWER" | normalise_ips | pbkdf2 --iter 150000)
+  vault_open --key "$KEY" /opt/vault/fragment2.bin && exit 0
+  echo "ACCESS DENIED ($try/3)"
+done
+echo "gate locked."
+exit 1
+`;
+
+const AGE_PY = `#!/usr/bin/env python3
+# age.py -- legacy birthday calculator (v0.3)
+#
+#   "It prints the right age. I tested it."   -- somebody, 2021
+#
+# QUESTION: what does this ACTUALLY print?
+# Write exactly what it prints (nothing more, nothing less) into /tmp/answer:
+#
+#       echo <what it prints> > /tmp/answer
+#
+# python3 was removed from this box (CIS hardening, policy 51-C),
+# so you will have to be the interpreter.
+
+from datetime import date
+
+BORN  = date(1975, 5, 1)
+TODAY = date(2026, 4, 30)      # frozen so the tests stay green
+
+def age_in_years(born, today):
+    days = (today - born).days
+    return days // 365.25
+
+print(age_in_years(BORN, TODAY))
+`;
+
+function riddleText(DATA) {
+  return `110011   (that is 51, in case you were wondering)
+
+riddle 5/5. no tools needed. only a brain.
+
+    I wake before any shell, and I am gone only when the power is.
+    I schedule you, yet I am not a process. I hand out memory, yet I own none.
+    Programs reach me through syscalls; I answer to nobody but the hardware.
+    When I lose my mind, they call it a panic.
+    Monolithic or micro: people still argue about which kind I should be.
+
+    What am I?
+
+answer : six letters, lowercase, nothing else.
+check  : sha256(answer) starts with ${DATA.r5prefix}
+         (hash the bare word, no newline:  echo -n <word> | sha256sum)
+`;
+}
+
+function buildFS(DATA, bin) {
+  const T = 'Dec  9 21:07';
+  const memo = fn => { let v; return () => (v === undefined ? (v = fn()) : v); };
+  const file = (c, o) => Object.assign({ t: 'f', c, mode: 0o644, own: 'dad', grp: 'dad', mt: T, ro: true }, o);
+  const dir = (ch, o) => Object.assign({ t: 'd', ch, mode: 0o755, own: 'dad', grp: 'dad', mt: T, ro: true }, o);
+  const rf = (c, o) => file(c, Object.assign({ own: 'root', grp: 'root' }, o));
+  const rd = (ch, o) => dir(ch, Object.assign({ own: 'root', grp: 'root' }, o));
+  const NOTE = DATA.f1line;
+  const authSpecials = [
+    { t: 1 * 86400 + 2 * 3600 + 15 * 60 + 3, m: 'CRON[4412]: (root) CMD (/usr/local/bin/backup.sh --tag=bmlnaHRseS1iYWNrdXAtMQ==)' },
+    { t: 0 * 86400 + 23 * 3600 + 41 * 60 + 12, m: 'sudo:      dad : TTY=pts/0 ; PWD=/home/dad ; USER=root ; COMMAND=/usr/bin/base64 -d bm90IHRoZSBvbmUsIGtlZXAgbG9va2luZw==' },
+    { t: 1 * 86400 + 21 * 3600 + 9 * 60 + 30, m: 'bday-gift[3351]: payload checksum aGV4OiAweDMzIC8gZGVjOiA1MQ==' },
+    { t: 2 * 86400 + 1 * 3600 + 12 * 60 + 44, m: 'logger: bm90aGluZyB0byBzZWUgaGVyZQ==' },
+    { t: 2 * 86400 + 3 * 3600 + 51 * 60 + 51, m: 'NOTE[5151]: ' + NOTE },
+    { t: 2 * 86400 + 3 * 3600 + 51 * 60 + 2, m: 'sshd[28817]: Failed password for invalid user oracle from 193.32.162.7 port 51514 ssh2' },
+    { t: 2 * 86400 + 3 * 3600 + 51 * 60 + 30, m: 'sshd[28817]: Connection closed by invalid user oracle 193.32.162.7 port 51514 [preauth]' }
+  ];
+  const authLog = memo(() => genAuthLog({ seed: 5151, count: 212, end: 2 * 86400 + 5 * 3600, specials: authSpecials }));
+  const authLog1 = memo(() => genAuthLog({ seed: 3351, count: 84, end: 2 * 86400, specials: [] }).replace(/^Dec +\d+/gm, m => 'Dec ' + String(Math.max(2, +m.slice(4) - 7)).padStart(2, ' ')));
+  const syslog = memo(() => genSyslog(33, 64));
+  const kernlog = memo(() => genKernLog(51, 24));
+  const rb64 = wrap(btoa(README_PLAIN), 76) + '\n';
+
+  const bashrc = `# ~/.bashrc: executed by bash(1) for non-login shells.
+case $- in *i*) ;; *) return;; esac
+HISTCONTROL=ignoreboth
+HISTSIZE=1000
+alias ll='ls -alF'
+alias la='ls -A'
+alias grep='grep --color=auto'
+PS1='\\u@\\h:\\w\\$ '
+`;
+  const history = `ssh -p 5151 dad@bday-srv
+ls -la
+cd projects/legacy
+git log --oneline
+vim age.py
+python3 age.py
+sudo apt update
+ping -c 2 10.0.15.17
+cat /etc/hosts
+cd ~
+exit
+`;
+  const sshd = `# /etc/ssh/sshd_config
+Include /etc/ssh/sshd_config.d/*.conf
+Port 5151
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+UsePAM yes
+X11Forwarding no
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem sftp /usr/lib/openssh/sftp-server
+`;
+  const passwd = `root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+syslog:x:107:113::/home/syslog:/usr/sbin/nologin
+sshd:x:109:65534::/run/sshd:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+dad:x:1000:1000:Dad,,,:/home/dad:/bin/bash
+ziyad:x:1001:1001:Ziyad,,,:/home/ziyad:/bin/bash
+`;
+  const binDir = {};
+  bin.forEach(n => { binDir[n] = rf('\x7fELF', { mode: 0o755, mt: 'Mar  5  2024' }); });
+
+  return rd({
+    bin: rd(binDir),
+    boot: rd({}),
+    dev: rd({ null: rf('', { mode: 0o666 }), tty: rf('', { mode: 0o666 }) }),
+    etc: rd({
+      hosts: rf(HOSTS, { mt: 'Dec  1 08:30' }),
+      hostname: rf('bday-srv\n'),
+      passwd: rf(passwd),
+      shadow: rf('root:*:19700:0:99999:7:::\n', { grp: 'shadow', mode: 0o640 }),
+      'os-release': rf('PRETTY_NAME="Ubuntu 24.04.1 LTS"\nNAME="Ubuntu"\nVERSION_ID="24.04"\nID=ubuntu\n'),
+      'resolv.conf': rf('nameserver 10.0.5.1\nsearch lan\n'),
+      crontab: rf('# m h dom mon dow user  command\n17 *\t* * *\troot    cd / && run-parts --report /etc/cron.hourly\n51 3\t* * *\troot    /usr/local/bin/backup.sh\n'),
+      ssh: rd({ sshd_config: rf(sshd) })
+    }),
+    home: rd({
+      dad: dir({
+        '.bash_history': file(history, { mt: 'Dec  8 17:44' }),
+        '.bashrc': file(bashrc),
+        '.profile': file('# ~/.profile\nif [ -n "$BASH_VERSION" ]; then . "$HOME/.bashrc"; fi\n'),
+        '.ssh': dir({
+          config: file('Host bday-srv\n    HostName 10.0.51.99\n    Port 5151\n    User dad\n'),
+          authorized_keys: file('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFiveOneFiveOneFiveOneFiveOneFiveOneFiveOne dad@laptop\n', { mode: 0o600 }),
+          known_hosts: file('[bday-srv]:5151 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIThirtyThreeThirtyThreeThirtyThreeThirty3\n')
+        }, { mode: 0o700 }),
+        '.todo': file(`# ~/.todo  (scratchpad -- do not commit)
+
+[x] renew the TLS cert for cake-oven
+[x] stop pretending I can't see the 03:51 logins
+[ ] go through /var/log: somebody left me a NOTE around 03:51
+[ ] buy cake
+[ ] find out who keeps feeding bday-watchd
+`, { mark: 'todo', mt: 'Dec 10 03:58' }),
+        '110011': file(riddleText(DATA), { mark: 'riddle', touch: 'f5', mt: 'Dec 10 03:51' }),
+        'README.enc': file(rb64, { mt: 'Dec 10 03:52' }),
+        'payload.enc': file(wrap(DATA.boxes.payload, 64) + '\n', { script: 'payload', mt: 'Dec 10 03:53' }),
+        projects: dir({
+          legacy: dir({
+            '.git': dir({
+              HEAD: file('ref: refs/heads/main\n'),
+              config: file('[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n[user]\n\tname = Dad\n\temail = dad@bday-srv\n'),
+              description: file('Unnamed repository; edit this file to name the repository.\n'),
+              refs: dir({ heads: dir({ main: file('d0ec2142cf633b1360a9f0c62c0448cadbdb22c1\n') }), tags: dir({}) }),
+              objects: dir({ info: dir({}), pack: dir({}) })
+            }),
+            '.gitignore': file('__pycache__/\n*.pyc\n.env\n'),
+            'README.md': file('# legacy\n\nOld birthday toolbox. Do not touch.\n\n(c) 2021\n'),
+            Makefile: file('run:\n\tpython3 age.py\n'),
+            TODO: file('- buy cake\n- invite everyone\n- hide the passphrase somewhere clever\n'),
+            'age.py': file(AGE_PY, { script: 'age', touch: 'f4', mt: 'Dec  9 22:51' }),
+            tests: dir({ 'vectors.hex': file('68656c6c6f20776f726c640a\n') })
+          }),
+          scratch: dir({ 'notes.txt': file('ideas:\n - rewrite everything in rust\n - never rewrite anything\n') })
+        }),
+        tools: dir({
+          README: file('tools/\n  backup.sh   nightly rsync wrapper\n  cleanup.sh  tmp sweeper\n  unlock.sh   legacy subnet gate (policy 51-A)\n'),
+          'unlock.sh': file(UNLOCK_SH, { script: 'unlock', touch: 'f2', mt: 'Dec  9 20:33' }),
+          'backup.sh': file('#!/bin/bash\n# nightly backup\nrsync -a --delete /home/dad/ /mnt/backup/dad/\n', { mode: 0o755, script: 'backup' }),
+          'cleanup.sh': file('#!/bin/bash\nfind /tmp -type f -mtime +7 -delete\n', { mode: 0o755, script: 'cleanup' })
+        })
+      }, { mode: 0o755 }),
+      ziyad: dir({}, { own: 'ziyad', grp: 'ziyad', mode: 0o700 })
+    }),
+    lib: rd({}),
+    opt: rd({}),
+    proc: rd({ version: rf('Linux version 6.8.0-51-generic (buildd@lcy02-amd64-051) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0) #52-Ubuntu SMP PREEMPT_DYNAMIC\n') }),
+    root: rd({}, { mode: 0o700 }),
+    run: rd({}),
+    sbin: rd({}),
+    srv: rd({ www: rd({ 'index.html': rf('<h1>It works!</h1>\n') }) }),
+    tmp: rd({}, { mode: 0o1777, ro: false }),
+    usr: rd({ bin: rd({}), local: rd({ bin: rd({ 'backup.sh': rf('#!/bin/sh\nexit 0\n', { mode: 0o755 }) }) }) }),
+    var: rd({
+      log: rd({
+        'auth.log': rf(authLog, { grp: 'adm', mode: 0o640, touch: 'f1', mt: 'Dec 11 05:00' }),
+        'auth.log.1': rf(authLog1, { grp: 'adm', mode: 0o640, mt: 'Dec  9 00:00' }),
+        syslog: rf(syslog, { grp: 'adm', mode: 0o640, mt: 'Dec 11 05:00' }),
+        'kern.log': rf(kernlog, { grp: 'adm', mode: 0o640, mt: 'Dec 11 04:12' })
+      }),
+      tmp: rd({}, { mode: 0o1777 }),
+      mail: rd({})
+    })
+  }, { mt: 'Mar  5  2024' });
+}
+
+/* ------------------------------------------------------------------ manuals */
+const MAN = {
+  ls: 'LS(1)\n\nNAME\n    ls - list directory contents\n\nSYNOPSIS\n    ls [-alh1] [FILE]...\n\nDESCRIPTION\n    -a  do not ignore entries starting with .\n    -l  use a long listing format (mode, owner, size, mtime)\n    -h  with -l, print human readable sizes\n',
+  cd: 'CD(1)\n\nNAME\n    cd - change the working directory\n\nSYNOPSIS\n    cd [DIR|-|~]\n',
+  cat: 'CAT(1)\n\nNAME\n    cat - concatenate files and print on the standard output\n\nSYNOPSIS\n    cat [-n] [FILE]...\n',
+  grep: 'GREP(1)\n\nNAME\n    grep - print lines that match patterns\n\nSYNOPSIS\n    grep [-inrvcEFow] PATTERN [FILE]...\n\nDESCRIPTION\n    -i  ignore case distinctions in patterns and data\n    -n  prefix each line of output with its line number\n    -r  read all files under each directory, recursively\n    -v  select non-matching lines\n    -c  print only a count of matching lines\n    -E  PATTERN is an extended regular expression\n',
+  chmod: 'CHMOD(1)\n\nNAME\n    chmod - change file mode bits\n\nSYNOPSIS\n    chmod MODE FILE...\n\nDESCRIPTION\n    MODE is octal (755) or symbolic ([ugoa][+-=][rwx]).\n    Example: chmod +x script.sh   (add the execute bit)\n    Run a script with ./script.sh -- but only if it is executable.\n',
+  base64: 'BASE64(1)\n\nNAME\n    base64 - base64 encode/decode data and print to standard output\n\nSYNOPSIS\n    base64 [-d] [FILE]\n\nDESCRIPTION\n    -d, --decode   decode data\n    With no FILE, read standard input.\n',
+  xxd: 'XXD(1)\n\nNAME\n    xxd - make a hexdump or do the reverse\n\nSYNOPSIS\n    xxd [-p] [-r] [FILE]\n\nDESCRIPTION\n    -p  plain hexdump style: just hex digits\n    -r  reverse: convert hex back into binary. Combine: xxd -r -p\n',
+  rot13: 'ROT13(1)\n\nNAME\n    rot13 - rotate letters by 13 places\n\nSYNOPSIS\n    rot13 [FILE]\n\nDESCRIPTION\n    Reads standard input (or FILE). Applying it twice gives the original.\n    Same as: tr \'A-Za-z\' \'N-ZA-Mn-za-m\'\n',
+  git: 'GIT(1)\n\nNAME\n    git - the stupid content tracker\n\nSYNOPSIS\n    git log [--oneline] [-n N]\n    git show <commit>\n    git status | branch\n\nDESCRIPTION\n    Run inside a repository. <commit> may be an abbreviated hash.\n',
+  decrypt: 'DECRYPT(1)\n\nNAME\n    decrypt - open an AES-256-GCM payload\n\nSYNOPSIS\n    decrypt --key <passphrase> <file>\n\nDESCRIPTION\n    The key is derived with PBKDF2-SHA256 (150000 rounds). A wrong key does not\n    produce garbage: the authentication tag simply fails.\n    The passphrase is five fragments joined with dashes.\n',
+  find: 'FIND(1)\n\nNAME\n    find - search for files in a directory hierarchy\n\nSYNOPSIS\n    find [PATH...] [-name PATTERN] [-type f|d]\n',
+  ping: 'PING(8)\n\nNAME\n    ping - send ICMP ECHO_REQUEST to network hosts\n\nSYNOPSIS\n    ping [-c COUNT] HOST\n',
+  head: 'HEAD(1)\n\nNAME\n    head - output the first part of files\n\nSYNOPSIS\n    head [-n N] [FILE]...\n',
+  tail: 'TAIL(1)\n\nNAME\n    tail - output the last part of files\n\nSYNOPSIS\n    tail [-n N] [FILE]...\n',
+  file: 'FILE(1)\n\nNAME\n    file - determine file type\n',
+  sha256sum: 'SHA256SUM(1)\n\nNAME\n    sha256sum - compute SHA256 message digest\n\nSYNOPSIS\n    sha256sum [FILE]...\n\nDESCRIPTION\n    With no FILE, read standard input. Careful: echo adds a newline; echo -n does not.\n',
+  hint: 'HINT(1)\n\nNAME\n    hint - ask the host for a nudge\n\nDESCRIPTION\n    Three hints exist for the whole game. They are specific to where you are stuck.\n    hint -n shows how many are left without spending one.\n'
+};
+
+const HELP = `GNU bash, version 5.2.21(1)-release
+Commands on bday-srv:
+
+ navigate  ls cd pwd find file which
+ read      cat head tail grep wc sort
+           uniq cut sed awk tr
+ decode    base64 xxd rot13 sha256sum
+ system    whoami id hostname uname
+           date uptime who ps ss
+ network   ping ifconfig ip
+ files     chmod touch rm tee echo
+           printf
+ git       git log | show | status
+ decrypt   decrypt --key <pass> <file>
+ hint      a nudge (3 for the whole game)
+ man <cmd> read the manual
+
+Tab completes. Up/Down = history.
+Ctrl+L clears. Pipes and > work.
+`;
+
+/* ------------------------------------------------------------------ hints */
+const HINTS = {
+  readme: ['README.enc looks like text, but it is wearing a costume. Think encoding, not encryption.', 'The man page for base64 knows the flag. Decode the file.'],
+  todo: ['Directory listings are polite: they skip anything whose name starts with a dot.', 'ls -a in your home directory, then read whatever you find.'],
+  f1: ['A log is only text, and text can be searched. The note was shouted, not whispered: case may matter.', 'grep -i note on auth.log. Then peel the line: base64 first, then an old-school letter shuffle.'],
+  f2a: ['The permission bits in ls -l are telling you something. So is the error message.', 'Give tools/unlock.sh the execute bit, then run it.'],
+  f2b: ['A /27 holds 32 addresses. Work out which block 10.0.51.0 opens, then check /etc/hosts. The broadcast is the block\'s last address.', 'Exactly one host in /etc/hosts lives in that block. Answer as: <ip> <broadcast>.'],
+  f3: ['Git remembers what the working tree forgot. Something was added, then somebody took it back.', 'Find the commit that reverts a debug dump. Its diff holds a hex string; xxd -r -p turns hex back into bytes.'],
+  f4: ['Read age.py the way an interpreter would, line by line, types included. python3 has left the building.', 'Look at the type that the division returns, then write exactly what print shows into /tmp/answer.'],
+  f5: ['The file named 110011 is a riddle, and it hands you a way to check your answer.', 'echo -n yourword | sha256sum. The first characters must match the line in the file, and when they do, the fragment announces itself.'],
+  final: ['You hold all five. Order them 1 to 5, join with dashes, lowercase.', 'decrypt --key one-two-three-four-five payload.enc, with the real words of course.']
+};
+
+/* ------------------------------------------------------------------ the shell */
+function createShell(opts) {
+  const DATA = opts.data;
+  const ITER = DATA.iter;
+  const onChange = opts.onChange || function () {};
+  const defaults = () => ({ cwd: HOME, oldpwd: HOME, history: [], hints: { used: 0, stage: {} }, found: {}, flags: {}, modes: {}, files: {}, vars: {}, touch: null, won: null, last: 0 });
+  const state = Object.assign(defaults(), JSON.parse(JSON.stringify(opts.state || {})));
+  for (const k of ['hints', 'found', 'flags', 'modes', 'files', 'vars']) if (typeof state[k] !== 'object' || state[k] === null) state[k] = defaults()[k];
+  if (!state.hints.stage) state.hints.stage = {};
+
+  const fs = buildFS(DATA, CMD_NAMES);
+  let pending = null;
+
+  /* ---- filesystem primitives ---- */
+  const GROUPS = ['dad', 'adm'];
+  function can(n, bit) {
+    const m = n.mode;
+    if (n.own === 'dad') return !!((m >> 6) & bit);
+    if (GROUPS.includes(n.grp)) return !!((m >> 3) & bit);
+    return !!(m & bit);
+  }
+  function normPath(p, cwd) {
+    if (p === '~' || p.startsWith('~/')) p = HOME + p.slice(1);
+    if (!p.startsWith('/')) p = cwd + '/' + p;
+    const out = [];
+    for (const s of p.split('/')) { if (!s || s === '.') continue; if (s === '..') out.pop(); else out.push(s); }
+    return '/' + out.join('/');
+  }
+  function stat(abs) {
+    const parts = abs.split('/').filter(Boolean);
+    let n = fs;
+    for (const p of parts) {
+      if (n.t !== 'd') return { err: 'ENOTDIR' };
+      if (!can(n, 1)) return { err: 'EACCES' };
+      const c = n.ch[p];
+      if (!c) return { err: 'ENOENT' };
+      n = c;
+    }
+    return { node: n };
+  }
+  const P = p => normPath(p, state.cwd);
+  const content = n => (typeof n.c === 'function' ? n.c() : n.c);
+  function readPath(p) {
+    const abs = P(p), s = stat(abs);
+    if (s.err) return { err: s.err };
+    if (s.node.t === 'd') return { err: 'EISDIR' };
+    if (!can(s.node, 4)) return { err: 'EACCES' };
+    if (s.node.mark) state.flags[s.node.mark] = true;
+    if (s.node.touch) state.touch = s.node.touch;
+    return { c: content(s.node), node: s.node, abs };
+  }
+  function listDir(abs) {
+    const s = stat(abs);
+    if (s.err) return { err: s.err };
+    if (s.node.t !== 'd') return { err: 'ENOTDIR' };
+    if (!can(s.node, 4)) return { err: 'EACCES' };
+    return { node: s.node, names: Object.keys(s.node.ch) };
+  }
+  const collate = (a, b) => { const ka = a.replace(/^\.+/, '').toLowerCase(), kb = b.replace(/^\.+/, '').toLowerCase(); return ka < kb ? -1 : ka > kb ? 1 : (a < b ? -1 : a > b ? 1 : 0); };
+  const sizeOf = n => (n.t === 'd' ? 4096 : content(n).length);
+
+  function writeFile(p, data, append) {
+    const abs = P(p);
+    if (abs === '/dev/null') return {};
+    const parent = abs.slice(0, abs.lastIndexOf('/')) || '/';
+    const base = abs.slice(abs.lastIndexOf('/') + 1);
+    const ps = stat(parent);
+    if (ps.err) return { err: ps.err };
+    if (ps.node.t !== 'd') return { err: 'ENOTDIR' };
+    const ex = ps.node.ch[base];
+    if (ex && ex.t === 'd') return { err: 'EISDIR' };
+    const inTmp = abs.startsWith('/tmp/'), inHome = abs.startsWith(HOME + '/');
+    if (!(inTmp || inHome)) return { err: 'EACCES' };
+    if (!can(ps.node, 2)) return { err: 'EACCES' };
+    if (ex && (ex.ro || !can(ex, 2))) return { err: 'EACCES' };
+    const full = (append && ex ? content(ex) : '') + data;
+    ps.node.ch[base] = { t: 'f', c: full, mode: 0o644, own: 'dad', grp: 'dad', mt: 'Dec 12 00:00', ro: false };
+    if (ex) ps.node.ch[base].mode = ex.mode;
+    state.files[abs] = full;
+    return { abs, full };
+  }
+  async function afterWrite(r) {
+    if (!r || r.abs !== '/tmp/answer') return '';
+    const ans = r.full.trim().slice(0, 64);
+    let out = col('dim', '[bday-watchd] inotify: /tmp/answer modified (' + r.full.length + ' bytes)') + '\n';
+    const plain = await openBox(DATA.boxes.f4, norm.ans(ans), ITER);
+    if (plain !== null) { state.found[4] = true; out += '[bday-watchd] output matches the reference run of age.py\n' + col('pink', plain) + '\n'; }
+    else out += '[bday-watchd] mismatch: /tmp/answer is not the byte-exact stdout of age.py\n';
+    return out;
+  }
+  // replay persisted file writes / chmods
+  Object.keys(state.files).forEach(abs => { const parent = abs.slice(0, abs.lastIndexOf('/')) || '/'; const ps = stat(parent); if (ps.node && ps.node.t === 'd') ps.node.ch[abs.slice(abs.lastIndexOf('/') + 1)] = { t: 'f', c: state.files[abs], mode: 0o644, own: 'dad', grp: 'dad', mt: 'Dec 12 00:00', ro: false }; });
+  Object.keys(state.modes).forEach(abs => { const s = stat(abs); if (s.node) s.node.mode = state.modes[abs]; });
+
+  /* ---- tokenizer / parser ---- */
+  function tokenize(src) {
+    const toks = []; let cur = null, i = 0; const n = src.length;
+    const flush = () => { if (cur) { toks.push({ k: 'w', parts: cur }); cur = null; } };
+    const add = (t, q, sub) => { if (!cur) cur = []; const l = cur[cur.length - 1]; if (l && l.q === q && !l.sub && !sub) l.t += t; else cur.push({ t, q, sub: !!sub }); };
+    const findParen = (s, j) => { let d = 1, q = null; for (; j < s.length; j++) { const c = s[j]; if (q) { if (c === q) q = null; else if (c === '\\' && q === '"') j++; continue; } if (c === "'" || c === '"') q = c; else if (c === '(') d++; else if (c === ')') { d--; if (d === 0) return j; } } return -1; };
+    while (i < n) {
+      const c = src[i];
+      if (c === ' ' || c === '\t' || c === '\n') { flush(); i++; continue; }
+      if (c === '#' && !cur) break;
+      if (c === '|') { flush(); if (src[i + 1] === '|') { toks.push({ k: 'op', v: '||' }); i += 2; } else { toks.push({ k: 'op', v: '|' }); i++; } continue; }
+      if (c === '&') { flush(); if (src[i + 1] === '&') { toks.push({ k: 'op', v: '&&' }); i += 2; } else { toks.push({ k: 'op', v: ';' }); i++; } continue; }
+      if (c === ';') { flush(); toks.push({ k: 'op', v: ';' }); i++; continue; }
+      if (c === '<') { flush(); toks.push({ k: 'op', v: '<' }); i++; continue; }
+      if (c === '>') {
+        let fd = '';
+        if (cur && cur.length === 1 && cur[0].q === 'n' && /^[12]$/.test(cur[0].t)) { fd = cur[0].t; cur = null; } else flush();
+        i++; let v = '>'; if (src[i] === '>') { v = '>>'; i++; }
+        if (fd === '2') { if (src[i] === '&' && src[i + 1] === '1') { toks.push({ k: 'op', v: '2>&1' }); i += 2; continue; } v = '2' + v; }
+        toks.push({ k: 'op', v }); continue;
+      }
+      if (c === "'") { const j = src.indexOf("'", i + 1); if (j < 0) throw new Error("unexpected EOF while looking for matching `''"); add(src.slice(i + 1, j), 's'); i = j + 1; continue; }
+      if (c === '"') {
+        i++; let buf = '', closed = false;
+        while (i < n) {
+          const d = src[i];
+          if (d === '"') { closed = true; i++; break; }
+          if (d === '\\' && i + 1 < n && '"\\$`'.includes(src[i + 1])) { buf += src[i + 1] === '$' ? '\x01' : src[i + 1]; i += 2; continue; }
+          if (d === '$' && src[i + 1] === '(') { const j = findParen(src, i + 2); if (j < 0) throw new Error('unexpected EOF while looking for matching `)\''); if (buf) { add(buf, 'd'); buf = ''; } add(src.slice(i + 2, j), 'd', true); i = j + 1; continue; }
+          buf += d; i++;
+        }
+        if (!closed) throw new Error("unexpected EOF while looking for matching `\"'");
+        add(buf, 'd'); continue;
+      }
+      if (c === '\\') { if (i + 1 < n) { add(src[i + 1], 's'); i += 2; } else i++; continue; }
+      if (c === '$' && src[i + 1] === '(') { const j = findParen(src, i + 2); if (j < 0) throw new Error('unexpected EOF while looking for matching `)\''); add(src.slice(i + 2, j), 'n', true); i = j + 1; continue; }
+      if (c === '`') { const j = src.indexOf('`', i + 1); if (j < 0) throw new Error("unexpected EOF while looking for matching ``'"); add(src.slice(i + 1, j), 'n', true); i = j + 1; continue; }
+      add(c, 'n'); i++;
+    }
+    flush();
+    return toks;
+  }
+  function parse(toks) {
+    const out = []; let op = ';', pipe = [], cmd = { words: [], redirs: [] };
+    const endCmd = () => { if (!cmd.words.length && !cmd.redirs.length) throw new Error("syntax error near unexpected token `" + (toks._near || '|') + "'"); pipe.push(cmd); cmd = { words: [], redirs: [] }; };
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (t.k === 'w') { cmd.words.push(t.parts); continue; }
+      if (['>', '>>', '2>', '2>>', '<'].includes(t.v)) { const nx = toks[i + 1]; if (!nx || nx.k !== 'w') throw new Error("syntax error near unexpected token `newline'"); cmd.redirs.push({ op: t.v, target: nx.parts }); i++; continue; }
+      if (t.v === '2>&1') { cmd.redirs.push({ op: '2>&1' }); continue; }
+      if (t.v === '|') { toks._near = '|'; endCmd(); continue; }
+      // ; && ||
+      if (!cmd.words.length && !cmd.redirs.length && !pipe.length) { if (t.v === ';') continue; throw new Error("syntax error near unexpected token `" + t.v + "'"); }
+      if (!cmd.words.length && !cmd.redirs.length) { if (t.v === ';') continue; throw new Error("syntax error near unexpected token `" + t.v + "'"); }
+      endCmd(); out.push({ op, pipe }); pipe = []; op = t.v;
+    }
+    if (cmd.words.length || cmd.redirs.length) { pipe.push(cmd); }
+    else if (pipe.length) throw new Error("syntax error near unexpected token `|'");
+    if (pipe.length) out.push({ op, pipe });
+    return out;
+  }
+
+  const ENV = () => Object.assign({ HOME, USER: 'dad', LOGNAME: 'dad', SHELL: '/bin/bash', HOSTNAME: 'bday-srv', PWD: state.cwd, OLDPWD: state.oldpwd, TERM: 'xterm-256color', LANG: 'en_US.UTF-8', PATH: '/usr/local/bin:/usr/bin:/bin', '0': 'bash', '?': String(state.last) }, state.vars);
+  const globToRe = (g, ci) => new RegExp('^' + g.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]') + '$', ci ? 'i' : '');
+
+  async function expandWord(parts, io) {
+    const segs = [];
+    for (let pi = 0; pi < parts.length; pi++) {
+      const p = parts[pi];
+      if (p.sub) { const o = await subst(p.t, io); segs.push({ t: o.replace(/\n+$/, ''), sub: true, q: p.q }); continue; }
+      if (p.q === 's') { segs.push({ t: p.t, q: 's' }); continue; }
+      let t = p.t;
+      if (pi === 0 && p.q === 'n' && (t === '~' || t.startsWith('~/'))) t = HOME + t.slice(1);
+      const env = ENV();
+      t = t.replace(/\$\{?([A-Za-z_][A-Za-z0-9_]*|\?|0)\}?/g, (m, v) => (env[v] !== undefined ? env[v] : ''));
+      segs.push({ t, q: p.q });
+    }
+    if (segs.length === 1 && segs[0].sub && segs[0].q === 'n') return segs[0].t.split(/\s+/).filter(Boolean);
+    const word = segs.map(s => s.t).join('').replace(/\x01/g, '$');
+    const hasGlob = segs.some(s => s.q === 'n' && !s.sub && /[*?]/.test(s.t));
+    if (hasGlob) {
+      const slash = word.lastIndexOf('/'), dirPart = word.slice(0, slash + 1), pat = word.slice(slash + 1);
+      const ld = listDir(P(dirPart || '.'));
+      if (!ld.err) {
+        const re = globToRe(pat), m = ld.names.filter(nm => re.test(nm) && (nm[0] !== '.' || pat[0] === '.')).sort(collate);
+        if (m.length) return m.map(nm => dirPart + nm);
+      }
+    }
+    return [word];
+  }
+  async function subst(cmdStr, io) {
+    let cap = '';
+    const sub = { out: s => { cap += s; }, err: io.err, win: null, action: null };
+    await execLine(cmdStr, sub);
+    return cap;
+  }
+
+  /* ---- execution ---- */
+  async function execLine(line, io) {
+    let ast;
+    try { ast = parse(tokenize(line)); } catch (e) { io.err(nlz('bash: ' + e.message)); state.last = 2; return; }
+    let last = state.last;
+    for (const item of ast) {
+      if (item.op === '&&' && last !== 0) continue;
+      if (item.op === '||' && last === 0) continue;
+      last = await runPipeline(item.pipe, io);
+      state.last = last;
+    }
+  }
+
+  async function runPipeline(cmds, io) {
+    let input = null, code = 0;
+    for (let i = 0; i < cmds.length; i++) {
+      const c = cmds[i], isLast = i === cmds.length - 1;
+      let words = [];
+      for (const w of c.words) words.push(...await expandWord(w, io));
+      const rd = { out: null, append: false, errNull: false, errOut: false, inp: null };
+      let failed = false;
+      for (const r of c.redirs) {
+        if (r.op === '2>&1') { rd.errOut = true; continue; }
+        const tw = await expandWord(r.target, io); const target = tw[0] || '';
+        if (r.op === '<') { const f = readPath(target); if (f.err) { io.err(nlz(`bash: ${target}: ${ERR[f.err]}`)); failed = true; } else rd.inp = f.c; }
+        else if (r.op === '2>' || r.op === '2>>') { if (P(target) === '/dev/null') rd.errNull = true; else rd.errNull = true; }
+        else { rd.out = target; rd.append = r.op === '>>'; }
+      }
+      if (failed) return 1;
+      if (!words.length) continue;
+      const res = await runCommand(words[0], words.slice(1), { stdin: rd.inp !== null ? rd.inp : input, tty: isLast && rd.out === null });
+      if (res.err) { if (rd.errOut) res.out += res.err; else if (!rd.errNull) io.err(res.err); }
+      if (res.action) io.action = res.action;
+      if (res.win) io.win = res.win;
+      if (res.pending) pending = res.pending;
+      code = res.code;
+      if (rd.out !== null) {
+        const w = writeFile(rd.out, res.out, rd.append);
+        if (w.err) { io.err(nlz(`bash: ${rd.out}: ${ERR[w.err]}`)); code = 1; }
+        else { const extra = await afterWrite(w); if (extra) io.out(extra); }
+        input = '';
+      } else if (!isLast) input = res.out;
+      else io.out(res.out);
+      if (pending) break;
+    }
+    return code;
+  }
+
+  async function runCommand(name, args, x) {
+    if (name === 'll') { name = 'ls'; args = ['-alF'].concat(args); }
+    else if (name === 'la') { name = 'ls'; args = ['-A'].concat(args); }
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(name) && !args.length) { const k = name.slice(0, name.indexOf('=')); state.vars[k] = name.slice(name.indexOf('=') + 1); return R(''); }
+    if (name.includes('/')) return runPath(name, args, x);
+    const fn = cmds[name];
+    if (!fn) return E(`bash: ${name}: command not found`, 127);
+    try { return await fn(args, x); }
+    catch (e) { if (e && e.message === 'nocrypto') return E('FATAL: WebCrypto is unavailable here. Open this page over https:// (or localhost).', 1); return E(`${name}: internal error: ${e && e.message}`); }
+  }
+
+  async function runPath(p, args, x) {
+    const abs = P(p), s = stat(abs);
+    if (s.err) return E(`bash: ${p}: ${ERR[s.err]}`, s.err === 'ENOENT' ? 127 : 126);
+    if (s.node.t === 'd') return E(`bash: ${p}: Is a directory`, 126);
+    if (!can(s.node, 1)) return E(`bash: ${p}: Permission denied`, 126);
+    if (s.node.script) return runScript(abs, s.node, false, x);
+    const base = abs.slice(abs.lastIndexOf('/') + 1);
+    if (/^\/(usr\/)?bin\//.test(abs) && cmds[base]) return runCommand(base, args, x);
+    return E(`bash: ${p}: cannot execute binary file: Exec format error`, 126);
+  }
+
+  async function runScript(abs, node, viaShell, x) {
+    if (node.touch) state.touch = node.touch;
+    if (node.script === 'unlock') return runUnlock(node);
+    if (node.script === 'age') {
+      if (!viaShell) return E("/usr/bin/env: 'python3': No such file or directory", 127);
+      const c = content(node).split('\n'), ln = c.findIndex(l => /^from /.test(l)) + 1;
+      return E(`age.py: line ${ln}: from: command not found\nage.py: line ${ln + 5}: syntax error near unexpected token \`('`, 2);
+    }
+    if (node.script === 'backup') return R('sending incremental file list\n./\nsent 51,331 bytes  received 51 bytes  102,764.00 bytes/sec\ntotal size is 3,351,015  speedup is 65.27\n');
+    if (node.script === 'cleanup') return R('cleanup: 0 files removed\n');
+    if (node.script === 'payload') return E('bash: payload.enc: cannot execute binary file: Exec format error', 126);
+    return E('bash: cannot execute', 126);
+  }
+
+  function runUnlock(node) {
+    if (!(node.mode & 0o100)) return E('unlock.sh: refusing to run: exec bit not set (policy 51-A)', 126);
+    state.touch = 'f2';
+    let tries = 0;
+    const banner = '== subnet gate v2.1 ==\ntarget network : 10.0.51.0/27\nhosts file     : /etc/hosts\n\nQ: Which host in /etc/hosts sits inside 10.0.51.0/27?\n   And what is the broadcast address of that subnet?\n   Answer as: <ip> <broadcast>\n';
+    const p = {
+      label: '> ',
+      onLine: async line => {
+        const k = norm.net(line);
+        if (k === null) return { out: 'unlock.sh: expected exactly two IPv4 addresses: <ip> <broadcast>\n', pending: p };
+        tries++;
+        let plain;
+        try { plain = await openBox(DATA.boxes.f2, k, ITER); } catch (e) { return { out: 'FATAL: WebCrypto is unavailable here. Open this page over https:// (or localhost).\n' }; }
+        if (plain !== null) { state.found[2] = true; return { out: '\nACCESS GRANTED\n' + col('pink', plain) + '\n' }; }
+        if (tries >= 3) return { out: 'ACCESS DENIED (3/3)\ngate locked. Re-run ./unlock.sh to try again.\n' };
+        return { out: `ACCESS DENIED (${tries}/3)\n`, pending: p };
+      },
+      cancel: () => ({ out: '^C\n' })
+    };
+    return { out: banner, err: '', code: 0, pending: p };
+  }
+
+  /* ---- argument parsing ---- */
+  function parseArgs(args, bool, val, longs, name, numeric) {
+    const f = {}, rest = []; longs = longs || {};
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      if (a === '--') { rest.push(...args.slice(i + 1)); break; }
+      if (a.startsWith('--')) {
+        const m = /^--([^=]+)(?:=(.*))?$/s.exec(a), k = m[1];
+        if (!(k in longs)) return { error: `${name}: unrecognized option '--${k}'` };
+        const s = longs[k];
+        if (s === '#') continue;
+        if (val.includes(s)) { f[s] = m[2] !== undefined ? m[2] : args[++i]; } else f[s] = true;
+        continue;
+      }
+      if (a.length > 1 && a[0] === '-' && !(numeric && /^-\d+$/.test(a))) {
+        for (let j = 1; j < a.length; j++) {
+          const ch = a[j];
+          if (val.includes(ch)) { const restv = a.slice(j + 1); f[ch] = restv !== '' ? restv : args[++i]; break; }
+          if (bool.includes(ch)) f[ch] = true;
+          else return { error: `${name}: invalid option -- '${ch}'` };
+        }
+        continue;
+      }
+      if (numeric && /^-\d+$/.test(a)) { f.n = a.slice(1); continue; }
+      rest.push(a);
+    }
+    return { f, rest };
+  }
+  const needIn = (cmd, x) => (x.stdin === null ? E(`${cmd}: no input (this terminal has no interactive stdin; name a file or pipe something in)`) : null);
+  async function inputs(cmd, files, x) { // returns [{name,text}] or {err}
+    const out = []; let err = '';
+    if (!files.length) { if (x.stdin === null) return { err: nlz(`${cmd}: no input (this terminal has no interactive stdin; name a file or pipe something in)`), out }; out.push({ name: '-', text: x.stdin }); return { out, err }; }
+    for (const f of files) {
+      if (f === '-') { out.push({ name: '-', text: x.stdin || '' }); continue; }
+      const r = readPath(f);
+      if (r.err) err += `${cmd}: ${f}: ${ERR[r.err]}\n`; else out.push({ name: f, text: r.c });
+    }
+    return { out, err };
+  }
+  const lines = t => { const a = t.split('\n'); if (a[a.length - 1] === '') a.pop(); return a; };
+
+  /* ---- ls helpers ---- */
+  function modeStr(n) {
+    const m = n.mode & 0o777; let s = n.t === 'd' ? 'd' : '-';
+    for (let i = 2; i >= 0; i--) { const b = (m >> (i * 3)) & 7; s += (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-'); }
+    if (n.mode & 0o1000) s = s.slice(0, -1) + ((m & 1) ? 't' : 'T');
+    return s;
+  }
+  const human = b => (b < 1024 ? String(b) : b < 1048576 ? (b / 1024).toFixed(1) + 'K' : (b / 1048576).toFixed(1) + 'M');
+
+  /* ---- grep regex ---- */
+  function toRegex(pat, o) {
+    let p = pat;
+    if (o.F) p = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    else {
+      p = p.replace(/\[:(alpha|digit|alnum|upper|lower|space|punct|xdigit):\]/g, (m, c) => ({ alpha: 'a-zA-Z', digit: '0-9', alnum: 'a-zA-Z0-9', upper: 'A-Z', lower: 'a-z', space: '\\s', punct: '!-\\/:-@\\[-`{-~', xdigit: '0-9a-fA-F' })[c]);
+      if (!o.E) {
+        let out = '';
+        for (let i = 0; i < p.length; i++) { const c = p[i]; if (c === '\\' && i + 1 < p.length) { const n = p[++i]; out += '+?|(){}'.includes(n) ? n : '\\' + n; } else if ('+?|(){}'.includes(c)) out += '\\' + c; else out += c; }
+        p = out;
+      }
+    }
+    if (o.w) p = '\\b(?:' + p + ')\\b';
+    if (o.x) p = '^(?:' + p + ')$';
+    return new RegExp(p, (o.i ? 'i' : '') + 'g');
+  }
+
+  /* ---- commands ---- */
+  const cmds = {
+    help: () => R(HELP),
+    pwd: () => R(state.cwd + '\n'),
+    whoami: () => R('dad\n'),
+    id: () => R('uid=1000(dad) gid=1000(dad) groups=1000(dad),4(adm)\n'),
+    hostname: () => R('bday-srv\n'),
+    uname: a => R(a.includes('-a') ? 'Linux bday-srv 6.8.0-51-generic #52-Ubuntu SMP PREEMPT_DYNAMIC Thu Dec  5 13:09:44 UTC 2024 x86_64 x86_64 x86_64 GNU/Linux\n' : a.includes('-r') ? '6.8.0-51-generic\n' : 'Linux\n'),
+    date: () => R(new Date().toUTCString().replace(/^(\w+), (\d+) (\w+) (\d+)/, (m, w, d, mo, y) => `${w} ${mo} ${d.padStart(2, ' ')}`).replace(/(\d\d:\d\d:\d\d) GMT/, '$1 UTC') + ' ' + new Date().getUTCFullYear() + '\n'),
+    uptime: () => R(' 03:51:51 up 51 days,  3:33,  1 user,  load average: 0.51, 0.33, 0.51\n'),
+    who: () => R('dad      pts/0        2026-12-11 03:51 (10.0.51.9)\n'),
+    clear: () => ({ out: '', err: '', code: 0, action: 'clear' }),
+    exit: () => ({ out: 'logout\n', err: '', code: 0, action: 'exit' }),
+    logout: () => cmds.exit(),
+    'reset-session': () => ({ out: 'session wiped.\n', err: '', code: 0, action: 'reset' }),
+    history: () => R(state.history.map((h, i) => String(i + 1).padStart(5) + '  ' + h).join('\n') + '\n'),
+    sudo: () => E('dad is not in the sudoers file.  This incident will be reported.', 1),
+    su: () => E('su: Authentication failure', 1),
+    ssh: a => E(a.length ? `ssh: connect to host ${a[a.length - 1]} port 22: Connection refused` : 'usage: ssh [-p port] [user@]hostname', 255),
+    alias: () => R("alias grep='grep --color=auto'\nalias la='ls -A'\nalias ll='ls -alF'\n"),
+    export: a => { a.forEach(s => { const i = s.indexOf('='); if (i > 0) state.vars[s.slice(0, i)] = s.slice(i + 1); }); return R(''); },
+    env: () => R(Object.entries(ENV()).filter(([k]) => k !== '0' && k !== '?').map(([k, v]) => k + '=' + v).join('\n') + '\n'),
+    which: a => { let out = '', code = 0; a.forEach(n => { if (cmds[n]) out += '/usr/bin/' + n + '\n'; else code = 1; }); return R(out, code); },
+    type: a => { let out = '', err = '', code = 0; a.forEach(n => { if (cmds[n]) out += n + ' is /usr/bin/' + n + '\n'; else { err += `bash: type: ${n}: not found\n`; code = 1; } }); return { out, err, code }; },
+
+    echo: a => {
+      let nl = true, esc = false, i = 0;
+      for (; i < a.length && /^-[neE]+$/.test(a[i]); i++) { if (a[i].includes('n')) nl = false; if (a[i].includes('e')) esc = true; if (a[i].includes('E')) esc = false; }
+      let s = a.slice(i).join(' ');
+      if (esc) s = s.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\');
+      return R(s + (nl ? '\n' : ''));
+    },
+    printf: a => {
+      if (!a.length) return E('printf: usage: printf format [arguments]');
+      const args = a.slice(1); let k = 0;
+      const fmt = a[0].replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\\\/g, '\\');
+      return R(fmt.replace(/%([sd%])/g, (m, c) => (c === '%' ? '%' : (args[k++] !== undefined ? (c === 'd' ? String(parseInt(args[k - 1], 10) || 0) : args[k - 1]) : ''))));
+    },
+
+    cd: a => {
+      let t = a[0];
+      if (t === undefined || t === '~') t = HOME; else if (t === '-') t = state.oldpwd;
+      const abs = P(t), s = stat(abs);
+      if (s.err) return E(`bash: cd: ${a[0]}: ${ERR[s.err]}`);
+      if (s.node.t !== 'd') return E(`bash: cd: ${a[0]}: Not a directory`);
+      if (!can(s.node, 1)) return E(`bash: cd: ${a[0]}: Permission denied`);
+      state.oldpwd = state.cwd; state.cwd = abs;
+      return R(a[0] === '-' ? abs + '\n' : '');
+    },
+
+    ls: (a, x) => {
+      const p = parseArgs(a, 'alhA1FdRrt', '', { all: 'a', 'almost-all': 'A', 'human-readable': 'h', color: '#', 'group-directories-first': '#' }, 'ls');
+      if (p.error) return E(p.error + "\nTry 'ls --help' for more information.", 2);
+      const f = p.f, targets = p.rest.length ? p.rest : ['.'];
+      let out = '', err = '', code = 0;
+      const decorate = (name, n) => {
+        if (!x.tty) return name;
+        if (n.t === 'd') return col('blu', name);
+        if (n.mode & 0o111) return col('grn', name);
+        return name;
+      };
+      const row = (ents, withTotal) => {
+        if (!f.l) return x.tty && !f['1'] ? ents.map(e => decorate(e.name, e.node)).join('  ') + '\n' : ents.map(e => decorate(e.name, e.node)).join('\n') + '\n';
+        const nl = e => (e.node.t === 'd' ? 2 + Object.values(e.node.ch).filter(c => c.t === 'd').length : 1);
+        const sz = e => (f.h ? human(sizeOf(e.node)) : String(sizeOf(e.node)));
+        const w1 = Math.max(...ents.map(e => String(nl(e)).length)), w2 = Math.max(...ents.map(e => e.node.own.length)), w3 = Math.max(...ents.map(e => e.node.grp.length)), w4 = Math.max(...ents.map(e => sz(e).length));
+        let s = '';
+        if (withTotal) s += 'total ' + ents.reduce((t, e) => t + Math.max(4, Math.ceil(sizeOf(e.node) / 4096) * 4), 0) + '\n';
+        ents.forEach(e => { s += `${modeStr(e.node)} ${String(nl(e)).padStart(w1)} ${e.node.own.padEnd(w2)} ${e.node.grp.padEnd(w3)} ${sz(e).padStart(w4)} ${e.node.mt} ${decorate(e.name, e.node)}${f.F && e.node.t === 'd' ? '/' : ''}\n`; });
+        return s;
+      };
+      const listOne = (arg, showHdr) => {
+        const abs = P(arg), s = stat(abs);
+        if (s.err) { err += `ls: cannot access '${arg}': ${ERR[s.err]}\n`; code = 2; return; }
+        if (s.node.t !== 'd' || f.d) { out += row([{ name: arg, node: s.node }], false); return; }
+        if (!can(s.node, 4)) { err += `ls: cannot open directory '${arg}': Permission denied\n`; code = 2; return; }
+        let names = Object.keys(s.node.ch).filter(n => f.a || f.A || n[0] !== '.').sort(collate);
+        let ents = names.map(n => ({ name: n, node: s.node.ch[n] }));
+        if (f.a) { const par = stat(abs.slice(0, abs.lastIndexOf('/')) || '/').node || s.node; ents = [{ name: '.', node: s.node }, { name: '..', node: par }].concat(ents); }
+        if (f.r) ents.reverse();
+        if (showHdr) out += arg + ':\n';
+        out += ents.length ? row(ents, true) : (f.l ? 'total 0\n' : '');
+        if (f.R) names.forEach(n => { if (s.node.ch[n].t === 'd') { out += '\n'; listOne(arg.replace(/\/$/, '') + '/' + n, true); } });
+      };
+      targets.forEach((t, i) => { if (i && targets.length > 1) out += '\n'; listOne(t, targets.length > 1); });
+      return { out, err, code };
+    },
+
+    cat: (a, x) => {
+      const p = parseArgs(a, 'nAEbs', '', {}, 'cat');
+      if (p.error) return E(p.error, 1);
+      const files = p.rest.length ? p.rest : ['-'];
+      let out = '', err = '', code = 0;
+      for (const f of files) {
+        if (f === '-') { if (x.stdin === null) { err += 'cat: no input (this terminal has no interactive stdin; name a file or pipe something in)\n'; code = 1; } else out += x.stdin; continue; }
+        const r = readPath(f);
+        if (r.err) { err += `cat: ${f}: ${ERR[r.err]}\n`; code = 1; } else out += r.c;
+      }
+      if (p.f.n) { let n = 0; out = lines(out).map(l => String(++n).padStart(6) + '\t' + l).join('\n') + '\n'; }
+      return { out, err, code };
+    },
+
+    head: async (a, x) => headTail('head', a, x),
+    tail: async (a, x) => headTail('tail', a, x),
+
+    grep: async (a, x) => {
+      const p = parseArgs(a, 'ivncrREFowlhHqsx', 'e', { 'ignore-case': 'i', 'invert-match': 'v', 'line-number': 'n', count: 'c', recursive: 'r', 'extended-regexp': 'E', 'fixed-strings': 'F', 'only-matching': 'o', 'word-regexp': 'w', color: '#', colour: '#', regexp: 'e', 'files-with-matches': 'l' }, 'grep');
+      if (p.error) return E(p.error + '\nUsage: grep [OPTION]... PATTERNS [FILE]...', 2);
+      const f = p.f; let rest = p.rest.slice(); let pat;
+      if (f.e !== undefined) pat = f.e; else { if (!rest.length) return E('Usage: grep [OPTION]... PATTERNS [FILE]...\nTry \'grep --help\' for more information.', 2); pat = rest.shift(); }
+      let re; try { re = toRegex(pat, f); } catch (e) { return E('grep: Invalid regular expression', 2); }
+      const rec = f.r || f.R;
+      const targets = [];
+      let err = '', code = 1;
+      if (!rest.length) { if (rec) rest = ['.']; else if (x.stdin === null) return E('grep: no input (this terminal has no interactive stdin; name a file or pipe something in)', 2); else targets.push({ name: '(standard input)', text: x.stdin }); }
+      const walk = (arg, abs) => {
+        const s = stat(abs);
+        if (s.err) { if (!f.s) err += `grep: ${arg}: ${ERR[s.err]}\n`; code = 2; return; }
+        if (s.node.t === 'd') {
+          if (!rec) { if (!f.s) err += `grep: ${arg}: Is a directory\n`; code = 2; return; }
+          if (!can(s.node, 4)) { if (!f.s) err += `grep: ${arg}: Permission denied\n`; code = 2; return; }
+          Object.keys(s.node.ch).sort().forEach(n => walk(arg.replace(/\/$/, '') + '/' + n, abs.replace(/\/$/, '') + '/' + n));
+          return;
+        }
+        if (!can(s.node, 4)) { if (!f.s) err += `grep: ${arg}: Permission denied\n`; code = 2; return; }
+        if (s.node.mark) state.flags[s.node.mark] = true;
+        if (s.node.touch) state.touch = s.node.touch;
+        targets.push({ name: arg, text: content(s.node) });
+      };
+      rest.forEach(r => walk(r, P(r)));
+      const showName = (targets.length > 1 || rec) && !f.h || f.H;
+      let out = '', total = 0;
+      for (const t of targets) {
+        let cnt = 0;
+        lines(t.text).forEach((ln, i) => {
+          re.lastIndex = 0;
+          const hit = re.test(ln);
+          if (hit === !!f.v) return;
+          cnt++; total++;
+          if (f.c || f.l || f.q) return;
+          let body = ln;
+          if (f.o && !f.v) { re.lastIndex = 0; const ms = ln.match(re) || []; ms.forEach(m => { out += (showName ? (x.tty ? col('cyan', t.name) : t.name) + ':' : '') + (f.n ? (i + 1) + ':' : '') + m + '\n'; }); return; }
+          if (x.tty && !f.v) { re.lastIndex = 0; body = ln.replace(re, m => col('hl', m)); }
+          out += (showName ? (x.tty ? col('cyan', t.name) : t.name) + ':' : '') + (f.n ? (i + 1) + ':' : '') + body + '\n';
+        });
+        if (f.c) out += (showName ? t.name + ':' : '') + cnt + '\n';
+        if (f.l && cnt) out += t.name + '\n';
+      }
+      if (total) code = err ? 2 : 0;
+      if (f.q) return { out: '', err: '', code: total ? 0 : 1 };
+      return { out, err, code };
+    },
+
+    wc: async (a, x) => {
+      const p = parseArgs(a, 'lwc', '', {}, 'wc'); if (p.error) return E(p.error);
+      const inp = await inputs('wc', p.rest, x); let out = '';
+      const none = !p.f.l && !p.f.w && !p.f.c;
+      inp.out.forEach(i => {
+        const l = (i.text.match(/\n/g) || []).length, w = (i.text.trim() ? i.text.trim().split(/\s+/).length : 0), c = te.encode(i.text).length;
+        const cols = []; if (none || p.f.l) cols.push(l); if (none || p.f.w) cols.push(w); if (none || p.f.c) cols.push(c);
+        out += cols.map(v => (cols.length > 1 ? String(v).padStart(7) : String(v))).join(' ') + (i.name !== '-' ? ' ' + i.name : '') + '\n';
+      });
+      return { out, err: inp.err, code: inp.err ? 1 : 0 };
+    },
+    sort: async (a, x) => {
+      const p = parseArgs(a, 'rnu', '', {}, 'sort'); if (p.error) return E(p.error);
+      const inp = await inputs('sort', p.rest, x); let l = [];
+      inp.out.forEach(i => { l = l.concat(lines(i.text)); });
+      l.sort(p.f.n ? (u, v) => parseFloat(u) - parseFloat(v) : collate);
+      if (p.f.u) l = l.filter((v, i) => i === 0 || v !== l[i - 1]);
+      if (p.f.r) l.reverse();
+      return { out: l.length ? l.join('\n') + '\n' : '', err: inp.err, code: inp.err ? 2 : 0 };
+    },
+    uniq: async (a, x) => {
+      const p = parseArgs(a, 'c', '', {}, 'uniq'); if (p.error) return E(p.error);
+      const inp = await inputs('uniq', p.rest.slice(0, 1), x); const l = []; let out = '';
+      inp.out.forEach(i => lines(i.text).forEach(v => { if (l.length && l[l.length - 1][0] === v) l[l.length - 1][1]++; else l.push([v, 1]); }));
+      l.forEach(([v, n]) => { out += (p.f.c ? String(n).padStart(7) + ' ' : '') + v + '\n'; });
+      return { out, err: inp.err, code: 0 };
+    },
+    cut: async (a, x) => {
+      const p = parseArgs(a, '', 'dfc', {}, 'cut'); if (p.error) return E(p.error);
+      const spec = p.f.f || p.f.c; if (!spec) return E('cut: you must specify a list of bytes, characters, or fields');
+      const ranges = spec.split(',').map(r => { const m = /^(\d*)(-?)(\d*)$/.exec(r); return [m[1] ? +m[1] : 1, m[2] ? (m[3] ? +m[3] : Infinity) : (m[1] ? +m[1] : 1)]; });
+      const inR = i => ranges.some(([lo, hi]) => i >= lo && i <= hi);
+      const d = p.f.d !== undefined ? p.f.d : '\t';
+      const inp = await inputs('cut', p.rest, x); let out = '';
+      inp.out.forEach(i => lines(i.text).forEach(ln => {
+        if (p.f.c) out += ln.split('').filter((_, k) => inR(k + 1)).join('') + '\n';
+        else if (!ln.includes(d)) out += ln + '\n';
+        else out += ln.split(d).filter((_, k) => inR(k + 1)).join(d) + '\n';
+      }));
+      return { out, err: inp.err, code: 0 };
+    },
+    tr: (a, x) => {
+      const p = parseArgs(a, 'ds', '', {}, 'tr'); if (p.error) return E(p.error);
+      if (x.stdin === null) return E('tr: no input (pipe something in)');
+      const expand = s => { s = s.replace(/\\n/g, '\n').replace(/\\t/g, '\t'); s = s.replace(/\[:upper:\]/g, 'A-Z').replace(/\[:lower:\]/g, 'a-z').replace(/\[:digit:\]/g, '0-9').replace(/\[:alpha:\]/g, 'A-Za-z').replace(/\[:space:\]/g, ' \t\n'); let o = ''; for (let i = 0; i < s.length; i++) { if (s[i + 1] === '-' && i + 2 < s.length) { for (let c = s.charCodeAt(i); c <= s.charCodeAt(i + 2); c++) o += String.fromCharCode(c); i += 2; } else o += s[i]; } return o; };
+      if (p.rest.length < 1) return E('tr: missing operand');
+      const s1 = expand(p.rest[0]);
+      const squeeze = (t, set) => { let o = '', prev = null; for (const c of t) { if (c === prev && set.includes(c)) continue; o += c; prev = c; } return o; };
+      if (p.f.d) return R(x.stdin.split('').filter(c => !s1.includes(c)).join(''));
+      if (p.f.s && p.rest.length === 1) return R(squeeze(x.stdin, s1));
+      if (p.rest.length < 2) return E(`tr: missing operand after '${p.rest[0]}'`);
+      let s2 = expand(p.rest[1]); while (s2.length < s1.length) s2 += s2[s2.length - 1] || '';
+      const tr = x.stdin.split('').map(c => { const k = s1.indexOf(c); return k >= 0 ? s2[k] : c; }).join('');
+      return R(p.f.s ? squeeze(tr, s2) : tr);
+    },
+    sed: async (a, x) => {
+      const p = parseArgs(a, 'nE', 'e', {}, 'sed'); if (p.error) return E(p.error);
+      const rest = p.rest.slice(); const prog = p.f.e !== undefined ? p.f.e : rest.shift();
+      if (prog === undefined) return E('Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...');
+      const inp = await inputs('sed', rest, x); let out = '';
+      const sm = /^s(.)(.*?)(?<!\\)\1(.*?)(?<!\\)\1([gi]*)$/.exec(prog);
+      const pm = /^(\d+)(?:,(\d+))?p$/.exec(prog), dm = /^(\d+)d$/.exec(prog);
+      inp.out.forEach(i => lines(i.text).forEach((ln, k) => {
+        const n = k + 1;
+        if (sm) { let re; try { re = new RegExp(p.f.E ? sm[2] : sm[2].replace(/\\([(){}+?|])/g, '$1'), (sm[4].includes('g') ? 'g' : '') + (sm[4].includes('i') ? 'i' : '')); } catch (e) { out += ln + '\n'; return; } const r = ln.replace(re, sm[3].replace(/\\(\d)/g, '$$$1').replace(/&/g, '$$&')); if (!p.f.n) out += r + '\n'; }
+        else if (pm) { const lo = +pm[1], hi = pm[2] ? +pm[2] : lo; if (n >= lo && n <= hi) out += ln + '\n'; else if (!p.f.n) out += ln + '\n'; }
+        else if (dm) { if (n !== +dm[1]) out += ln + '\n'; }
+        else out += ln + '\n';
+      }));
+      if (!sm && !pm && !dm) return E(`sed: -e expression #1, char 1: unknown command: \`${prog[0]}'`);
+      return { out, err: inp.err, code: 0 };
+    },
+    awk: async (a, x) => {
+      const p = parseArgs(a, '', 'F', {}, 'awk'); if (p.error) return E(p.error);
+      const rest = p.rest.slice(); const prog = rest.shift();
+      const m = /^\s*(?:\/(.*)\/\s*)?\{\s*print\s*(.*?)\s*;?\s*\}\s*$/.exec(prog || '');
+      if (!m) return E('awk: syntax error (this is a minimal awk: /regex/ {print $1, $NF} only)');
+      const inp = await inputs('awk', rest, x); let out = '';
+      const sep = p.f.F !== undefined ? new RegExp(p.f.F.length === 1 ? p.f.F.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : p.f.F) : /\s+/;
+      const items = m[2] ? m[2].split(/\s*,\s*|\s+(?=\$)/).filter(Boolean) : ['$0'];
+      inp.out.forEach(i => lines(i.text).forEach(ln => {
+        if (m[1] && !new RegExp(m[1]).test(ln)) return;
+        const fl = p.f.F !== undefined ? ln.split(sep) : ln.trim().split(sep);
+        out += items.map(it => { if (it === '$0') return ln; if (it === '$NF') return fl[fl.length - 1] || ''; const g = /^\$(\d+)$/.exec(it); if (g) return fl[+g[1] - 1] || ''; return it.replace(/^"|"$/g, ''); }).join(' ') + '\n';
+      }));
+      return { out, err: inp.err, code: 0 };
+    },
+    tee: async (a, x) => {
+      const p = parseArgs(a, 'a', '', {}, 'tee'); if (p.error) return E(p.error);
+      if (x.stdin === null) return E('tee: no input (pipe something in)');
+      let err = '';
+      for (const f of p.rest) { const w = writeFile(f, x.stdin, p.f.a); if (w.err) err += `tee: ${f}: ${ERR[w.err]}\n`; else { const e = await afterWrite(w); if (e) pendingExtra.push(e); } }
+      return { out: x.stdin, err, code: err ? 1 : 0 };
+    },
+    touch: async a => {
+      let err = '';
+      for (const f of a) { const s = stat(P(f)); if (!s.err) continue; const w = writeFile(f, '', false); if (w.err) err += `touch: cannot touch '${f}': ${ERR[w.err]}\n`; else { const e = await afterWrite(w); if (e) pendingExtra.push(e); } }
+      return { out: '', err, code: err ? 1 : 0 };
+    },
+    rm: a => {
+      let err = '';
+      a.filter(s => !s.startsWith('-')).forEach(f => {
+        const abs = P(f), s = stat(abs);
+        if (s.err) { if (!a.includes('-f')) err += `rm: cannot remove '${f}': ${ERR[s.err]}\n`; return; }
+        if (s.node.t === 'd') { err += `rm: cannot remove '${f}': Is a directory\n`; return; }
+        if (!abs.startsWith('/tmp/') && !(abs.startsWith(HOME + '/') && !s.node.ro)) { err += `rm: cannot remove '${f}': Permission denied\n`; return; }
+        const parent = stat(abs.slice(0, abs.lastIndexOf('/')) || '/').node; delete parent.ch[abs.slice(abs.lastIndexOf('/') + 1)]; delete state.files[abs];
+      });
+      return { out: '', err, code: err ? 1 : 0 };
+    },
+    chmod: a => {
+      const p = parseArgs(a, 'Rcvf', '', {}, 'chmod', false);
+      const args = a.filter(s => !/^-[Rcvf]+$/.test(s));
+      if (args.length < 2) return E(args.length ? `chmod: missing operand after '${args[0]}'\nTry 'chmod --help' for more information.` : "chmod: missing operand\nTry 'chmod --help' for more information.");
+      const mode = args[0]; let err = '';
+      for (const f of args.slice(1)) {
+        const abs = P(f), s = stat(abs);
+        if (s.err) { err += `chmod: cannot access '${f}': ${ERR[s.err]}\n`; continue; }
+        if (s.node.own !== 'dad') { err += `chmod: changing permissions of '${f}': Operation not permitted\n`; continue; }
+        let m = s.node.mode;
+        if (/^[0-7]{3,4}$/.test(mode)) m = (m & 0o7000) | parseInt(mode, 8);
+        else {
+          let ok = true;
+          mode.split(',').forEach(cl => {
+            const q = /^([ugoa]*)([-+=])([rwxXst]*)$/.exec(cl);
+            if (!q) { ok = false; return; }
+            const who = q[1] || 'a'; let bits = 0;
+            if (q[3].includes('r')) bits |= 4; if (q[3].includes('w')) bits |= 2; if (q[3].includes('x') || q[3].includes('X')) bits |= 1;
+            ['u', 'g', 'o'].forEach((w, k) => {
+              if (!(who.includes('a') || who.includes(w))) return;
+              const sh = (2 - k) * 3;
+              if (q[2] === '+') m |= bits << sh; else if (q[2] === '-') m &= ~(bits << sh); else m = (m & ~(7 << sh)) | (bits << sh);
+            });
+          });
+          if (!ok) return void (err += `chmod: invalid mode: '${mode}'\nTry 'chmod --help' for more information.\n`);
+        }
+        s.node.mode = m; state.modes[abs] = m;
+      }
+      return { out: '', err, code: err ? 1 : 0 };
+    },
+
+    file: a => {
+      let out = '';
+      a.filter(s => !s.startsWith('-')).forEach(f => {
+        const abs = P(f), s = stat(abs);
+        if (s.err) { out += `${f}: cannot open \`${f}' (${ERR[s.err]})\n`; return; }
+        const n = s.node; let d;
+        if (n.t === 'd') d = 'directory';
+        else if (n.script === 'payload') d = 'data';
+        else if (n.c === '\x7fELF') d = 'ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped';
+        else {
+          const c = content(n);
+          if (!c.length) d = 'empty';
+          else if (/^#!.*bash/.test(c)) d = 'Bourne-Again shell script, ASCII text executable';
+          else if (/^#!.*python/.test(c)) d = 'Python script, ASCII text executable';
+          else if (n.mark === undefined && /^[A-Za-z0-9+/=\n]+$/.test(c) && c.length > 200) d = 'ASCII text, with very long lines (76)';
+          else d = 'ASCII text';
+        }
+        out += `${f}: ${d}\n`;
+      });
+      return R(out);
+    },
+
+    find: a => {
+      const paths = []; let i = 0;
+      while (i < a.length && !a[i].startsWith('-') && a[i] !== '(' && a[i] !== '!') paths.push(a[i++]);
+      if (!paths.length) paths.push('.');
+      const tests = []; let neg = false, maxd = Infinity, mind = 0;
+      const pathRe = (g, ci) => new RegExp('^' + g.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', ci ? 'i' : '');
+      const need = k => { if (i + 1 >= a.length) throw new Error(`find: missing argument to \`${k}'`); return a[++i]; };
+      try {
+        for (; i < a.length; i++) {
+          const t = a[i];
+          if (t === '!' || t === '-not') { neg = !neg; continue; }
+          let fn = null;
+          if (t === '-name' || t === '-iname') { const re = globToRe(need(t), t === '-iname'); fn = d => re.test(d.slice(d.lastIndexOf('/') + 1) || d); }
+          else if (t === '-path' || t === '-ipath' || t === '-wholename') { const re = pathRe(need(t), t === '-ipath'); fn = d => re.test(d); }
+          else if (t === '-type') { const ty = need(t); fn = (d, n) => (ty === 'd') === (n.t === 'd'); }
+          else if (t === '-maxdepth') { maxd = +need(t); continue; }
+          else if (t === '-mindepth') { mind = +need(t); continue; }
+          else if (t === '-print') continue;
+          else if (t === '-exec' || t === '-delete') return E('find: ' + t + ' is not available in this restricted find');
+          else return E(`find: unknown predicate \`${t}'`);
+          tests.push({ neg, fn }); neg = false;
+        }
+      } catch (e) { return E(e.message); }
+      let out = '', err = '';
+      const walk = (disp, abs, depth) => {
+        const s = stat(abs);
+        if (s.err) { err += `find: '${disp}': ${ERR[s.err]}\n`; return; }
+        const n = s.node;
+        if (depth >= mind && tests.every(t => !!t.fn(disp, n) !== t.neg)) out += disp + '\n';
+        if (n.t === 'd' && depth < maxd) {
+          if (!can(n, 4)) { err += `find: '${disp}': Permission denied\n`; return; }
+          Object.keys(n.ch).sort().forEach(k => walk(disp.replace(/\/$/, '') + '/' + k, abs.replace(/\/$/, '') + '/' + k, depth + 1));
+        }
+      };
+      paths.forEach(pth => walk(pth, P(pth), 0));
+      return { out, err, code: err ? 1 : 0 };
+    },
+
+    base64: async (a, x) => {
+      const p = parseArgs(a, 'dDwi', 'w', { decode: 'd', wrap: 'w', 'ignore-garbage': 'i' }, 'base64'); if (p.error) return E(p.error);
+      const inp = await inputs('base64', p.rest.slice(0, 1), x); if (inp.err && !inp.out.length) return { out: '', err: inp.err, code: 1 };
+      const text = inp.out[0].text;
+      if (p.f.d || p.f.D) {
+        const s = text.replace(/\s+/g, '');
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) return E('base64: invalid input');
+        const core = s.replace(/=+$/, ''); if (core.length % 4 === 1) return E('base64: invalid input');
+        let u; try { u = fromB64(core + '='.repeat((4 - core.length % 4) % 4)); } catch (e) { return E('base64: invalid input'); }
+        return R(td.decode(u));
+      }
+      const b = toB64(te.encode(text)), w = p.f.w === undefined ? 76 : +p.f.w;
+      return R((w > 0 && b.length ? wrap(b, w) : b) + '\n');
+    },
+    xxd: async (a, x) => {
+      const p = parseArgs(a, 'rpb', 'cl', {}, 'xxd'); if (p.error) return E(p.error);
+      const inp = await inputs('xxd', p.rest.slice(0, 1), x); if (inp.err && !inp.out.length) return { out: '', err: inp.err, code: 1 };
+      const text = inp.out[0].text;
+      if (p.f.r) {
+        let h = text.replace(/\s+/g, '');
+        if (!p.f.p) h = lines(text).map(l => { const m = /^[0-9a-fA-F]+:\s*((?:[0-9a-fA-F]{2,4} ?)+)/.exec(l); return m ? m[1].replace(/\s/g, '') : ''; }).join('');
+        const m = /^[0-9a-fA-F]*/.exec(h)[0]; const bytes = new Uint8Array(Math.floor(m.length / 2));
+        for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(m.substr(i * 2, 2), 16);
+        return R(td.decode(bytes));
+      }
+      const u = te.encode(text);
+      if (p.f.p) return R(wrap(toHex(u), 60) + '\n');
+      let out = '';
+      for (let i = 0; i < u.length; i += 16) {
+        const ch = u.subarray(i, i + 16); let hx = '';
+        for (let k = 0; k < 16; k += 2) hx += (k < ch.length ? toHex(ch.subarray(k, k + 1)) : '  ') + (k + 1 < ch.length ? toHex(ch.subarray(k + 1, k + 2)) : '  ') + ' ';
+        out += i.toString(16).padStart(8, '0') + ': ' + hx + ' ' + Array.from(ch, b => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('') + '\n';
+      }
+      return R(out);
+    },
+    rot13: async (a, x) => {
+      if (x.stdin !== null) return R(rot13(x.stdin));
+      if (!a.length) return E('rot13: no input (pipe something in, or give a file)');
+      const r = a.length === 1 ? readPath(a[0]) : { err: 'ENOENT' };
+      return R(r.err ? rot13(a.join(' ')) + '\n' : rot13(r.c));
+    },
+    sha256sum: async (a, x) => {
+      const inp = await inputs('sha256sum', a, x); let out = '';
+      for (const i of inp.out) {
+        const h = await sha256hex(te.encode(i.text));
+        out += h + '  ' + i.name + '\n';
+        if (DATA.r5prefix && h.startsWith(DATA.r5prefix)) { state.found[5] = true; out += (x.tty ? col('pink', 'fragment 5/5: ' + i.text.trim()) : 'fragment 5/5: ' + i.text.trim()) + '\n'; }
+      }
+      return { out, err: inp.err, code: inp.err ? 1 : 0 };
+    },
+
+    bash: (a, x) => scriptRun(a, x), sh: (a, x) => scriptRun(a, x), source: (a, x) => scriptRun(a, x),
+    '.': (a, x) => scriptRun(a, x),
+
+    git: (a, x) => gitCmd(a, x),
+
+    ping: async a => {
+      const p = parseArgs(a, 'bn', 'cWiw', {}, 'ping'); if (p.error) return E(p.error, 2);
+      if (!p.rest.length) return E('ping: usage error: Destination address required', 2);
+      const target = p.rest[0], cnt = Math.min(+p.f.c || 4, 10);
+      const hosts = {}; lines(content(stat('/etc/hosts').node)).forEach(l => { if (/^\s*#/.test(l) || !l.trim()) return; const t = l.trim().split(/\s+/); t.slice(1).forEach(n => { hosts[n] = t[0]; }); hosts[t[0]] = t[0]; });
+      let ip = hosts[target]; if (!ip && /^\d+\.\d+\.\d+\.\d+$/.test(target)) ip = target;
+      if (!ip) return E(/\./.test(target) ? `ping: ${target}: Temporary failure in name resolution` : `ping: ${target}: Name or service not known`, 2);
+      const o = ip.split('.').map(Number);
+      if (o[0] === 10 && o[1] === 0 && o[2] === 51 && (o[3] + 1) % 32 === 0 && !p.f.b) return E('ping: Do you want to ping broadcast? Then -b. If not, check your local firewall rules', 2);
+      if (!(ip in Object.fromEntries(Object.values(hosts).map(v => [v, 1])))) {
+        if (o[0] !== 10 && o[0] !== 172 && o[0] !== 127) return E('ping: connect: Network is unreachable', 2);
+        let out = `PING ${target} (${ip}) 56(84) bytes of data.\n`;
+        for (let i = 1; i <= cnt; i++) out += `From 10.0.51.99 icmp_seq=${i} Destination Host Unreachable\n`;
+        return { out: out + `\n--- ${target} ping statistics ---\n${cnt} packets transmitted, 0 received, +${cnt} errors, 100% packet loss, time ${(cnt - 1) * 1000 + 12}ms\n`, err: '', code: 1 };
+      }
+      const r = mulberry32(ip.split('.').reduce((s, v) => s * 31 + (+v), 7));
+      const name = Object.keys(hosts).find(k => hosts[k] === ip && k !== ip) || ip;
+      let out = `PING ${name} (${ip}) 56(84) bytes of data.\n`; const ts = [];
+      for (let i = 1; i <= cnt; i++) { const t = ip.startsWith('127.') ? 0.02 + r() * 0.03 : 0.3 + r() * 0.4; ts.push(t); out += `64 bytes from ${name} (${ip}): icmp_seq=${i} ttl=${ip.startsWith('127.') ? 64 : 63} time=${t.toFixed(3)} ms\n`; }
+      const mn = Math.min(...ts), mx = Math.max(...ts), av = ts.reduce((s, v) => s + v, 0) / ts.length;
+      out += `\n--- ${name} ping statistics ---\n${cnt} packets transmitted, ${cnt} received, 0% packet loss, time ${(cnt - 1) * 1001 + 3}ms\nrtt min/avg/max/mdev = ${mn.toFixed(3)}/${av.toFixed(3)}/${mx.toFixed(3)}/${(mx - mn).toFixed(3)} ms\n`;
+      return R(out);
+    },
+    ifconfig: () => R(`eth0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
+        inet 10.0.51.99  netmask 255.255.255.224  broadcast 10.0.51.127
+        inet6 fe80::51:33ff:fe51:5151  prefixlen 64  scopeid 0x20<link>
+        ether 02:00:51:33:51:51  txqueuelen 1000  (Ethernet)
+        RX packets 515151  bytes 331551331 (331.5 MB)
+        TX packets 335151  bytes 51331551 (51.3 MB)
+
+lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
+        inet 127.0.0.1  netmask 255.0.0.0
+        inet6 ::1  prefixlen 128  scopeid 0x10<host>
+        loop  txqueuelen 1000  (Local Loopback)
+`),
+    ip: a => (a[0] === 'a' || a[0] === 'addr' || a[0] === 'address') ? R(`1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 02:00:51:33:51:51 brd ff:ff:ff:ff:ff:ff
+    inet 10.0.51.99/27 brd 10.0.51.127 scope global eth0
+       valid_lft forever preferred_lft forever
+`) : E('Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }\n(this ip understands: ip a)', 255),
+    ss: () => R(`State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port  Process
+LISTEN  0       128            0.0.0.0:5151        0.0.0.0:*      users:(("sshd",pid=611,fd=3))
+LISTEN  0       4096     127.0.0.53%lo:53          0.0.0.0:*      users:(("systemd-resolve",pid=540,fd=14))
+ESTAB   0       0           10.0.51.99:5151       10.0.51.9:51514  users:(("sshd",pid=3351,fd=4))
+`),
+    netstat: () => cmds.ss(),
+    ps: a => R(a.some(s => /a|e|x/.test(s)) ? `USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.1 167936 11520 ?        Ss   Oct21   0:03 /sbin/init
+root         611  0.0  0.1  15440  8064 ?        Ss   Oct21   0:00 sshd: /usr/sbin/sshd -D -p 5151
+root         733  0.0  0.0   2792  1024 ?        Ss   Oct21   0:00 /usr/sbin/bday-watchd --watch /tmp/answer
+dad         3351  0.0  0.1  17224  9216 ?        S    03:51   0:00 sshd: dad@pts/0
+dad         3352  0.0  0.1   9524  5120 pts/0    Ss   03:51   0:00 -bash
+dad         5151  0.0  0.0  10068  1536 pts/0    R+   03:51   0:00 ps aux
+` : `    PID TTY          TIME CMD
+   3352 pts/0    00:00:00 bash
+   5151 pts/0    00:00:00 ps
+`),
+
+    man: a => {
+      if (!a.length) return E('What manual page do you want?\nFor example, try \'man man\'.', 1);
+      if (a[0] === 'man') return R('MAN(1)\n\nNAME\n    man - an interface to the system reference manuals\n');
+      if (MAN[a[0]]) return R(MAN[a[0]]);
+      return E(`No manual entry for ${a[0]}`, 16);
+    },
+
+    decrypt: async a => {
+      let key = null, file = null;
+      for (let i = 0; i < a.length; i++) {
+        if (a[i] === '--key' || a[i] === '-k') key = a[++i];
+        else if (a[i].startsWith('--key=')) key = a[i].slice(6);
+        else if (!a[i].startsWith('-')) file = a[i];
+        else return E(`decrypt: unknown option '${a[i]}'`, 2);
+      }
+      if (key === null || key === undefined || !file) return E('usage: decrypt --key <passphrase> <file>', 2);
+      const r = readPath(file);
+      if (r.err) return E(`decrypt: ${file}: ${ERR[r.err]}`);
+      if (r.node.script !== 'payload') return E(`decrypt: ${file}: not an encrypted payload (bad magic)`);
+      const k = norm.pass(key), parts = k.split('-');
+      if (parts.length !== 5) return E(`decrypt: expected 5 fragments joined with '-' (got ${parts.length})`);
+      let plain; try { plain = await openBox(DATA.boxes.payload, k, ITER); } catch (e) { return E('FATAL: WebCrypto is unavailable here. Open this page over https:// (or localhost).'); }
+      if (plain === null) return E('decrypt: authentication failed (wrong passphrase, or a corrupted payload)');
+      state.won = k;
+      return { out: '', err: '', code: 0, win: { plain, key: k } };
+    },
+
+    hint: a => {
+      if (a[0] === '-n') return R(`${3 - state.hints.used} of 3 hints remaining.\n`);
+      if (state.hints.used >= 3) return E('hint: no hints left. You have got this, Dad.');
+      const st = hintStage(); const tier = Math.min(state.hints.stage[st] || 0, 1);
+      state.hints.stage[st] = (state.hints.stage[st] || 0) + 1; state.hints.used++;
+      const left = 3 - state.hints.used;
+      return R(col('pink', `[hint ${state.hints.used}/3] `) + HINTS[st][tier] + '\n' + col('dim', `${left} hint${left === 1 ? '' : 's'} remaining.`) + '\n');
+    }
+  };
+  const pendingExtra = [];
+
+  function unlockExec() { const s = stat('/home/dad/tools/unlock.sh'); return !!(s.node && (s.node.mode & 0o100)); }
+  function unsolved() {
+    const f = state.found, g = state.flags, l = [];
+    if (!g.readme) l.push('readme');
+    if (!f[1] && !g.todo) l.push('todo');
+    if (!f[1]) l.push('f1');
+    if (!f[2]) l.push(unlockExec() ? 'f2b' : 'f2a');
+    if (!f[3]) l.push('f3');
+    if (!f[4]) l.push('f4');
+    if (!f[5]) l.push('f5');
+    if (!l.length) l.push('final');
+    return l;
+  }
+  function hintStage() {
+    const l = unsolved(); let t = state.touch;
+    if (t === 'f2') t = unlockExec() ? 'f2b' : 'f2a';
+    return t && l.includes(t) ? t : l[0];
+  }
+
+  async function headTail(name, a, x) {
+    const p = parseArgs(a, 'qv', 'nc', { lines: 'n', bytes: 'c' }, name, true); if (p.error) return E(p.error);
+    const n = p.f.n !== undefined ? parseInt(p.f.n, 10) : 10;
+    if (isNaN(n)) return E(`${name}: invalid number of lines: '${p.f.n}'`);
+    const inp = await inputs(name, p.rest, x); let out = '';
+    inp.out.forEach((i, k) => {
+      if (inp.out.length > 1 && !p.f.q) out += (k ? '\n' : '') + `==> ${i.name} <==\n`;
+      const l = lines(i.text); const sel = name === 'head' ? l.slice(0, n < 0 ? l.length + n : n) : (n === 0 ? [] : l.slice(-n));
+      out += sel.length ? sel.join('\n') + '\n' : '';
+    });
+    return { out, err: inp.err, code: inp.err ? 1 : 0 };
+  }
+
+  async function scriptRun(a, x) {
+    const f = a.filter(s => !s.startsWith('-'))[0];
+    if (!f) return R('');
+    const abs = P(f), s = stat(abs);
+    if (s.err) return E(`bash: ${f}: ${ERR[s.err]}`, 127);
+    if (s.node.t === 'd') return E(`bash: ${f}: Is a directory`, 126);
+    if (!can(s.node, 4)) return E(`bash: ${f}: Permission denied`, 126);
+    if (!s.node.script) return R('');
+    return runScript(abs, s.node, true, x);
+  }
+
+  /* ---- git ---- */
+  const COMMITS = gitCommits(DATA);
+  function inRepo() { const c = state.cwd + '/'; return c.startsWith('/home/dad/projects/legacy/'); }
+  function resolveRev(rev) {
+    if (!rev || rev === 'HEAD' || rev === 'main') return COMMITS[0];
+    const m = /^HEAD~(\d+)$/.exec(rev); if (m) return COMMITS[+m[1]] || null;
+    if (!/^[0-9a-f]{4,40}$/i.test(rev)) return null;
+    const hs = COMMITS.filter(c => c.h.startsWith(rev.toLowerCase()));
+    return hs.length === 1 ? hs[0] : (hs.length > 1 ? 'ambiguous' : null);
+  }
+  function commitBlock(c, tty, idx) {
+    const hd = 'commit ' + c.h + (idx === 0 ? ' (HEAD -> main)' : '');
+    return (tty ? col('yel', hd) : hd) + `\nAuthor: ${c.a}\nDate:   ${gitDate(c.d)}\n\n` + '    ' + c.s + '\n' + (c.b ? '\n' + c.b.split('\n').map(l => l ? '    ' + l : '').join('\n') + '\n' : '');
+  }
+  function gitCmd(a, x) {
+    if (!a.length) return R('usage: git [-v | --version] <command> [<args>]\n\navailable here: log, show, status, branch\n');
+    const sub = a[0];
+    if (sub === '--version' || sub === 'version') return R('git version 2.43.0\n');
+    if (!['log', 'show', 'status', 'branch', 'diff'].includes(sub)) return E(`git: '${sub}' is not a git command in this restricted shell. See 'git --help'.`, 1);
+    if (!inRepo()) return E('fatal: not a git repository (or any of the parent directories): .git', 128);
+    state.touch = 'f3';
+    const rest = a.slice(1);
+    if (sub === 'status') return R('On branch main\nnothing to commit, working tree clean\n');
+    if (sub === 'diff') return R('');
+    if (sub === 'branch') return R('* main\n');
+    if (sub === 'log') {
+      const one = rest.includes('--oneline') || rest.includes('--pretty=oneline'); let n = Infinity;
+      rest.forEach((r, i) => { if (r === '-n' && rest[i + 1]) n = +rest[i + 1]; else if (/^-n\d+$/.test(r)) n = +r.slice(2); else if (/^-\d+$/.test(r)) n = +r.slice(1); else if (/^--max-count=\d+$/.test(r)) n = +r.split('=')[1]; });
+      const sel = COMMITS.slice(0, n);
+      if (one) return R(sel.map((c, i) => (x.tty ? col('yel', c.h.slice(0, 7)) : c.h.slice(0, 7)) + (i === 0 ? ' (HEAD -> main)' : '') + ' ' + c.s).join('\n') + '\n');
+      return R(sel.map((c, i) => commitBlock(c, x.tty, i)).join('\n'));
+    }
+    // show
+    const rev = rest.find(r => !r.startsWith('-')); const c = resolveRev(rev);
+    if (c === 'ambiguous') return E(`fatal: short object ID ${rev} is ambiguous`, 128);
+    if (!c) return E(`fatal: ambiguous argument '${rev}': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'`, 128);
+    return R(commitBlock(c, x.tty, COMMITS.indexOf(c)) + '\n' + c.diff);
+  }
+
+  /* ---- scanning, prompt, completion ---- */
+  function scan(chunks) {
+    const t = strip(chunks.map(c => c.s).join(''));
+    const re = /fragment ([1-5])\/5: \S+/g; let m;
+    while ((m = re.exec(t))) state.found[m[1]] = true;
+    if (t.includes('fragment1-fragment2')) state.flags.readme = true;
+  }
+  function promptLabel() {
+    if (pending) return { text: pending.label, pending: true };
+    const cwd = state.cwd === HOME ? '~' : state.cwd.startsWith(HOME + '/') ? '~' + state.cwd.slice(HOME.length) : state.cwd;
+    return { user: 'dad@bday-srv', path: cwd, text: 'dad@bday-srv:' + cwd + '$ ' };
+  }
+  function normalizeInput(s) { return String(s).replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\u2014/g, '--').replace(/\u2013/g, '-').replace(/\u00a0/g, ' '); }
+
+  async function submit(raw) {
+    const chunks = [];
+    const io = { out: s => { if (s) chunks.push({ k: 'out', s }); }, err: s => { if (s) chunks.push({ k: 'err', s }); }, win: null, action: null };
+    pendingExtra.length = 0;
+    const line = normalizeInput(raw);
+    if (pending) {
+      const p = pending; pending = null;
+      const r = await p.onLine(line);
+      if (r.out) io.out(r.out);
+      if (r.pending) pending = r.pending;
+    } else {
+      if (line.trim() && state.history[state.history.length - 1] !== line) { state.history.push(line); if (state.history.length > 300) state.history.shift(); }
+      await execLine(line, io);
+      pendingExtra.forEach(e => io.out(e));
+    }
+    scan(chunks);
+    onChange(state);
+    return { chunks, action: io.action, win: io.win, pending: !!pending, label: promptLabel() };
+  }
+  function cancel() {
+    if (!pending) return { chunks: [{ k: 'out', s: '^C\n' }], label: promptLabel() };
+    const r = pending.cancel ? pending.cancel() : { out: '^C\n' }; pending = null;
+    return { chunks: [{ k: 'out', s: r.out }], label: promptLabel() };
+  }
+
+  const CMD_LIST = CMD_NAMES.concat(['ll', 'la']).filter(n => n !== 'reset-session' && n !== '.').sort();
+  function complete(line) {
+    const m = /^([\s\S]*?)(\S*)$/.exec(line), head = m[1], word = m[2];
+    const seg = head.split(/\|\||&&|\||;/).pop().trim();
+    let cands = [], base = word, prefix = '';
+    const finish = (list, isDirFn) => {
+      list = Array.from(new Set(list)).sort();
+      if (!list.length) return { line, options: [] };
+      if (list.length === 1) { const c = list[0]; return { line: head + prefix + c + (c.endsWith('/') ? '' : ' '), options: list }; }
+      let cp = list[0]; for (const c of list) { while (!c.startsWith(cp)) cp = cp.slice(0, -1); }
+      return { line: head + prefix + cp, options: list };
+    };
+    if (seg === '' && !word.includes('/')) return finish(CMD_LIST.filter(n => n.startsWith(word)));
+    if (seg === 'git') return finish(['log', 'show', 'status', 'branch', 'diff'].filter(n => n.startsWith(word)));
+    if (/^man$/.test(seg)) return finish(Object.keys(MAN).filter(n => n.startsWith(word)));
+    const slash = word.lastIndexOf('/'); const dirPart = word.slice(0, slash + 1); base = word.slice(slash + 1); prefix = dirPart;
+    const ld = listDir(P(dirPart || '.'));
+    if (ld.err) return { line, options: [] };
+    const names = ld.names.filter(n => n.startsWith(base) && (n[0] !== '.' || base[0] === '.')).map(n => n + (ld.node.ch[n].t === 'd' ? '/' : ''));
+    return finish(names);
+  }
+
+  return { submit, complete, cancel, promptLabel, state, isPending: () => !!pending, norm, hintStage };
+}
+
+root.BdayEngine = { createShell, strip, norm, rot13, openBox, VERSION: 1 };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script id="ui">
+/* ui.js — the retro PC around the engine: desktop, window, taskbar, terminal, win sequence. */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const app = $('#app'), desk = $('#desktop'), win = $('#win'), titlebar = $('#titlebar');
+const term = $('#term'), out = $('#out'), ps1 = $('#ps1'), input = $('#in'), row = $('#row');
+const card = $('#card'), msg = $('#msg'), sig = $('#sig'), replayBtn = $('#replay'), canvas = $('#confetti');
+const taskBtn = $('#task'), startBtn = $('#start'), startMenu = $('#startmenu'), modal = $('#modal');
+const DATA = window.BDAY_DATA, Eng = window.BdayEngine;
+const KEY = 'bday51.v1';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const compactMQ = window.matchMedia ? window.matchMedia('(pointer: coarse), (max-width: 700px)') : { matches: false };
+const isCompact = () => compactMQ.matches;
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const A = (c, s) => '\x1b[' + c + 'm' + s + '\x1b[0m';
+
+/* =================================================================== persistence */
+let saved = null;
+try {
+  if (/[?&#]reset\b/.test(location.search + location.hash)) { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname); }
+  saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (!saved || saved.v !== 1) saved = null;
+} catch (e) { saved = null; }
+let log = saved && Array.isArray(saved.log) ? saved.log : [];
+let won = saved && saved.won ? saved.won : null;
+let shell;
+let saveTimer = 0, resetting = false;
+function save() {
+  if (resetting) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (resetting) return;
+    try {
+      let n = 0, i = log.length;
+      while (i > 0 && n < 140000) n += (log[--i].s || '').length + (log[i].text || '').length + 40;
+      if (i > 0) log = log.slice(i);
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, state: shell.state, log, won }));
+    } catch (e) { /* private mode / quota: the game still works, it just will not survive a reload */ }
+  }, 60);
+}
+
+/* =================================================================== terminal rendering */
+function ansiToHtml(s) {
+  const re = /\x1b\[([0-9;]*)m/g; let html = '', cur = '', last = 0, m;
+  const emit = t => {
+    if (!t) return;
+    t = esc(t).replace(/fragment [1-5]\/5: \w+/g, x => '<span class="pk">' + x + '</span>');
+    html += cur ? '<span class="' + cur + '">' + t + '</span>' : t;
+  };
+  while ((m = re.exec(s))) { emit(s.slice(last, m.index)); cur = m[1] === '0' || m[1] === '' ? '' : 'c' + m[1].replace(/;/g, '-'); last = re.lastIndex; }
+  emit(s.slice(last));
+  return html;
+}
+function scrollEnd() { term.scrollTop = term.scrollHeight; }
+function addLine(html, cls) {
+  const d = document.createElement('div'); d.className = 'ln' + (cls ? ' ' + cls : ''); d.innerHTML = html; out.appendChild(d); return d;
+}
+function promptHtml(l) {
+  return l.pending ? esc(l.text) : '<span class="u">' + esc(l.user) + '</span><span class="c1">:</span><span class="p">' + esc(l.path) + '</span><span class="c1">$</span>';
+}
+function paintOutput(kind, s) {
+  addLine(ansiToHtml(s.replace(/\n$/, '')), kind === 'err' ? 'err' : kind === 'sys' ? 'sys' : '');
+}
+function emitOut(kind, s, persist) {
+  paintOutput(kind, s);
+  if (persist !== false) log.push({ k: kind, s });
+}
+function echoCmd(label, text) {
+  addLine((label.pending ? esc(label.text) : promptHtml(label) + ' ') + '<span class="t">' + esc(text) + '</span>', 'cmd');
+  log.push({ k: 'cmd', label, text });
+}
+function setPrompt(label) { ps1.innerHTML = promptHtml(label); }
+function renderLog() {
+  out.innerHTML = '';
+  log.forEach(e => {
+    if (e.k === 'cmd') addLine((e.label.pending ? esc(e.label.text) : promptHtml(e.label) + ' ') + '<span class="t">' + esc(e.text) + '</span>', 'cmd');
+    else paintOutput(e.k, e.s);
+  });
+}
+
+/* =================================================================== boot (inside the PuTTY window) */
+const MOTD = [
+  A('1;35', 'Welcome to BDAY-SRV 0x33'),
+  '(GNU/Linux 6.8.0-51-generic x86_64)',
+  '',
+  '  load: 0.51   up: 51 days   users: 1',
+  '  eth0: 10.0.51.99/27',
+  '',
+  ' * 5 fragments. 1 passphrase.',
+  ' * 1 payload waiting: ' + A('1', '~/payload.enc'),
+  ' * Start with ' + A('1', 'README.enc') + '. Type ' + A('1', 'help') + '.',
+  '',
+  A('2', 'Last login: Fri Dec 11 03:51:51 2026')
+];
+async function boot(fresh) {
+  const fast = reduced() || !fresh;
+  input.readOnly = true;
+  const lines = ['login as: dad', A('2', 'Authenticating with public key "dad@laptop"'), ''].concat(MOTD, ['']);
+  for (const l of lines) { emitOut('out', l + '\n'); scrollEnd(); if (!fast) await sleep(l ? 90 : 40); }
+  if (!(window.crypto && window.crypto.subtle)) {
+    emitOut('err', 'warning: WebCrypto is unavailable in this browser context.\nThe puzzles that unlock fragments need it. Open this page over https:// (or from localhost / a local file) and reload.\n');
+  }
+  input.readOnly = false; setPrompt(shell.promptLabel()); focusInput(); scrollEnd(); save();
+}
+function focusInput() { if (winState === 'open') input.focus({ preventScroll: true }); }
+
+/* =================================================================== terminal input */
+let busy = false, hIdx = null, draft = '';
+function setValue(v) { input.value = v; const n = v.length; try { input.setSelectionRange(n, n); } catch (e) { /* ignore */ } }
+function histNav(dir) {
+  const h = shell.state.history; if (!h.length) return;
+  if (hIdx === null) { if (dir > 0) return; draft = input.value; hIdx = h.length; }
+  hIdx += dir;
+  if (hIdx >= h.length) { hIdx = null; setValue(draft); return; }
+  hIdx = Math.max(0, hIdx); setValue(h[hIdx]);
+}
+function doTab() {
+  if (busy || shell.isPending()) return;
+  const r = shell.complete(input.value);
+  if (r.line !== input.value) { setValue(r.line); hIdx = null; return; }
+  if (r.options.length > 1) { echoCmd(shell.promptLabel(), input.value); emitOut('out', r.options.join('  ') + '\n'); scrollEnd(); }
+}
+function doClear() { out.innerHTML = ''; log = []; save(); }
+function doInterrupt() {
+  if (busy) return;
+  const r = shell.cancel();
+  echoCmd(shell.isPending() ? { pending: true, text: '> ' } : shell.promptLabel(), input.value + '^C');
+  r.chunks.forEach(c => { if (c.s !== '^C\n') emitOut(c.k, c.s); });
+  setValue(''); hIdx = null; setPrompt(shell.promptLabel()); scrollEnd(); save();
+}
+function keyAction(k) {
+  if (k === 'Tab') doTab();
+  else if (k === 'ArrowUp') histNav(-1);
+  else if (k === 'ArrowDown') histNav(1);
+  else if (k === 'Ctrl+L') doClear();
+  else if (k === 'Ctrl+C') doInterrupt();
+  input.focus({ preventScroll: true });
+}
+input.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); doTab(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); histNav(-1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); histNav(1); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); doClear(); }
+  else if (e.ctrlKey && e.key.toLowerCase() === 'c' && input.selectionStart === input.selectionEnd && !String(window.getSelection()).length) { e.preventDefault(); doInterrupt(); }
+});
+row.addEventListener('submit', e => { e.preventDefault(); const v = input.value; setValue(''); hIdx = null; run(v); });
+term.addEventListener('click', e => { if (!String(window.getSelection()).length && !e.target.closest('button')) input.focus({ preventScroll: true }); });
+['pointerdown', 'mousedown', 'touchstart'].forEach(t => $('#keys').addEventListener(t, e => { if (e.target.closest('button')) e.preventDefault(); }, { passive: false }));
+$('#keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) keyAction(b.dataset.k);
+  else if (b.dataset.ins) { input.setRangeText(b.dataset.ins, input.selectionStart, input.selectionEnd, 'end'); input.focus({ preventScroll: true }); }
+});
+
+async function run(line) {
+  if (busy) return; busy = true; input.readOnly = true;
+  const label = shell.promptLabel();
+  echoCmd(label, line);
+  let r;
+  try { r = await shell.submit(line); }
+  catch (e) { emitOut('err', 'bash: internal error: ' + (e && e.message) + '\n'); r = { chunks: [], label: shell.promptLabel() }; }
+  if (r.action === 'clear') { out.innerHTML = ''; log = []; }
+  r.chunks.forEach(c => emitOut(c.k, c.s));
+  setPrompt(r.label); scrollEnd();
+  if (r.action === 'reset') { resetting = true; clearTimeout(saveTimer); try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } location.reload(); return; }
+  if (r.action === 'exit') { await reconnect(); }
+  save();
+  if (r.win) { await playWin(r.win); return; }
+  busy = false; input.readOnly = false; focusInput();
+}
+async function reconnect() {
+  emitOut('out', 'Connection to bday-srv closed.\n');
+  await sleep(reduced() ? 0 : 900);
+  out.innerHTML = ''; log = []; shell.state.cwd = '/home/dad';
+  await boot(true);
+}
+
+/* =================================================================== the PC: window, taskbar, menus, dialogs */
+let winState = 'open'; // open | min | closed
+function setActive(on) {
+  win.classList.toggle('active', !!on);
+  taskBtn.classList.toggle('pressed', !!on && winState === 'open');
+}
+function layoutWin() {
+  if (isCompact() || win.classList.contains('max')) { ['left', 'top', 'width', 'height'].forEach(k => { win.style[k] = ''; }); return; }
+  const W = desk.clientWidth, H = desk.clientHeight;
+  const w = Math.min(940, Math.max(420, W - 130)), h = Math.min(660, Math.max(320, H - 36));
+  let left = parseFloat(win.style.left), top = parseFloat(win.style.top);
+  if (isNaN(left)) left = Math.max(108, Math.round((W - w) / 2));
+  if (isNaN(top)) top = Math.max(8, Math.round((H - h) / 2));
+  left = Math.min(Math.max(-w + 90, left), W - 90); top = Math.min(Math.max(0, top), H - 24);
+  win.style.width = w + 'px'; win.style.height = h + 'px'; win.style.left = left + 'px'; win.style.top = top + 'px';
+}
+function minimizeWin() { winState = 'min'; win.hidden = true; setActive(false); }
+function restoreWin() { winState = 'open'; taskBtn.hidden = false; win.hidden = false; layoutWin(); setActive(true); focusInput(); }
+function openPutty() { closeMenu(); restoreWin(); }
+async function closeWin() {
+  const ok = await dialog({ title: 'PuTTY Exit Confirmation', icon: 'q', text: 'Are you sure you want to close this session?', buttons: [{ label: 'OK', value: true, def: true }, { label: 'Cancel', value: false }] });
+  if (!ok) return;
+  winState = 'closed'; win.hidden = true; taskBtn.hidden = true; setActive(false);
+}
+$('#bmin').addEventListener('click', minimizeWin);
+$('#bclose').addEventListener('click', closeWin);
+$('#bmax').addEventListener('click', () => { win.classList.toggle('max'); layoutWin(); scrollEnd(); });
+titlebar.addEventListener('dblclick', e => { if (!e.target.closest('.tbtn') && !isCompact()) { win.classList.toggle('max'); layoutWin(); scrollEnd(); } });
+taskBtn.addEventListener('click', () => {
+  closeMenu();
+  if (winState === 'min') restoreWin();
+  else if (win.classList.contains('active')) minimizeWin();
+  else { setActive(true); focusInput(); }
+});
+// drag the window by its title bar (desktop pointers only)
+let drag = null;
+titlebar.addEventListener('pointerdown', e => {
+  setActive(true);
+  if (e.target.closest('.tbtn') || isCompact() || win.classList.contains('max')) return;
+  const r = win.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+  titlebar.setPointerCapture(e.pointerId);
+});
+titlebar.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const d = desk.getBoundingClientRect();
+  win.style.left = Math.min(Math.max(-win.offsetWidth + 90, e.clientX - d.left - drag.dx), d.width - 90) + 'px';
+  win.style.top = Math.min(Math.max(0, e.clientY - d.top - drag.dy), d.height - 24) + 'px';
+});
+['pointerup', 'pointercancel'].forEach(t => titlebar.addEventListener(t, () => { drag = null; }));
+win.addEventListener('pointerdown', () => { if (!win.classList.contains('active')) setActive(true); });
+desk.addEventListener('pointerdown', e => {
+  if (e.target.closest('#win') || e.target.closest('.dicon')) return;
+  document.querySelectorAll('.dicon.sel').forEach(i => i.classList.remove('sel'));
+  if (!isCompact()) setActive(false);
+});
+window.addEventListener('resize', () => { layoutWin(); });
+
+/* desktop icons: double-click on a mouse, single tap on touch */
+const ICON_ACTIONS = {
+  computer: () => dialog({ title: 'My Computer', icon: 'info', text: 'Local Disk (C:)   5.1 GB, 3.3 GB free.\n\nNothing here but the way back to PuTTY.' }),
+  bin: () => dialog({ title: 'Recycle Bin', icon: 'info', text: 'The Recycle Bin is empty.\n\n(Nothing important gets deleted around here. It just gets hidden.)' }),
+  network: () => dialog({ title: 'Network Neighborhood', icon: 'error', text: 'The network path was not found.\n\nbday-srv is only reachable through PuTTY.' }),
+  putty: () => openPutty()
+};
+document.querySelectorAll('.dicon').forEach(b => {
+  const go = () => { closeMenu(); ICON_ACTIONS[b.dataset.open](); };
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.dicon.sel').forEach(i => i.classList.remove('sel')); b.classList.add('sel'); setActive(false);
+    if (isCompact() || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) go();
+  });
+  b.addEventListener('dblclick', go);
+  b.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+});
+
+/* start menu */
+function closeMenu() { startMenu.hidden = true; startBtn.classList.remove('pressed'); startBtn.setAttribute('aria-expanded', 'false'); }
+function toggleMenu() { const open = startMenu.hidden; startMenu.hidden = !open; startBtn.classList.toggle('pressed', open); startBtn.setAttribute('aria-expanded', String(open)); }
+startBtn.addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+document.addEventListener('pointerdown', e => { if (!startMenu.hidden && !e.target.closest('#startmenu') && !e.target.closest('#start')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+startMenu.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-sm]'); if (!b) return;
+  const k = b.dataset.sm; closeMenu();
+  if (k === 'putty') openPutty();
+  else if (k === 'programs') dialog({ title: 'Programs', icon: 'info', text: 'There is exactly one program on this computer worth running: PuTTY.' });
+  else if (k === 'documents') dialog({ title: 'Documents', icon: 'info', text: 'My Documents is empty.\n\nEverything useful is in your home directory on bday-srv.' });
+  else if (k === 'settings') dialog({ title: 'Control Panel', icon: 'error', text: 'Control Panel is not available.\n\nNothing here needs configuring. It is a birthday, not a server migration.' });
+  else if (k === 'help') dialog({ title: 'Help', icon: 'info', text: 'In the terminal: "help" lists the commands, "man <cmd>" explains one.\n\n"hint" gives you a nudge. There are three for the whole game.' });
+  else if (k === 'run') {
+    const v = await dialog({ title: 'Run', icon: 'q', html: '<p>Type the name of a program, folder, document, or Internet resource, and it will be opened for you.</p><input type="text" id="runbox" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Open">', buttons: [{ label: 'OK', value: true, def: true }, { label: 'Cancel', value: false }], collect: d => d.querySelector('#runbox').value.trim(), focus: '#runbox' });
+    if (v && v.ok && v.data) {
+      if (/putty|ssh|term|cmd|bash|shell|telnet/i.test(v.data)) openPutty();
+      else dialog({ title: v.data, icon: 'error', text: "Cannot find the file '" + v.data + "' (or one of its components). Make sure the path and filename are correct and that all required libraries are available." });
+    }
+  } else if (k === 'shutdown') {
+    const v = await dialog({ title: 'Shut Down', icon: 'off', html: '<p>What do you want the computer to do?</p><label><input type="radio" name="sd" value="off" checked> Shut down</label><label><input type="radio" name="sd" value="restart"> Restart</label>', buttons: [{ label: 'OK', value: true, def: true }, { label: 'Cancel', value: false }], collect: d => d.querySelector('input[name=sd]:checked').value });
+    if (v && v.ok) {
+      const powerOn = () => { try { sessionStorage.setItem('bday51.post', '1'); } catch (e) { /* ignore */ } location.reload(); };
+      if (v.data === 'restart') powerOn();
+      else { const bye = $('#bye'); bye.hidden = false; bye.addEventListener('pointerdown', powerOn, { once: true }); setTimeout(() => addEventListener('keydown', powerOn, { once: true }), 400); }
+    }
+  }
+});
+function tick() { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+tick(); setInterval(tick, 20000);
+
+/* Win98-style message boxes. Resolves to true/false, or {ok, data} when `collect` is given. */
+const ICO = { info: 'i', error: 'X', warn: '!', q: '?', off: '' };
+function dialog(o) {
+  return new Promise(resolve => {
+    const prevFocus = document.activeElement;
+    modal.hidden = false; modal.innerHTML = '';
+    const d = document.createElement('div'); d.className = 'dlg'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', o.title);
+    const body = o.html || '<p>' + esc(o.text || '').replace(/\n/g, '<br>') + '</p>';
+    d.innerHTML = '<div class="dtitle"><span>' + esc(o.title) + '</span><button type="button" class="tbtn x" aria-label="Close"><svg viewBox="0 0 8 7" aria-hidden="true" style="width:8px;height:8px"><path d="M0 0h2l2 2 2-2h2L5 3.5 8 7H6L4 5 2 7H0l3-3.5z" fill="#000"/></svg></button></div>'
+      + '<div class="dbody">' + (o.icon ? '<div class="ico ' + o.icon + '" aria-hidden="true">' + ICO[o.icon] + '</div>' : '') + '<div style="flex:1;min-width:0">' + body + '</div></div><div class="dbtns"></div>';
+    const btns = o.buttons || [{ label: 'OK', value: true, def: true }];
+    const bar = d.querySelector('.dbtns');
+    const def = btns.findIndex(b => b.def);
+    const finish = ok => {
+      document.removeEventListener('keydown', onKey, true);
+      const data = o.collect && ok ? o.collect(d) : undefined;
+      modal.hidden = true; modal.innerHTML = '';
+      if (prevFocus && prevFocus.focus && winState === 'open' && !isCompact()) { try { prevFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      resolve(o.collect ? { ok: !!ok, data } : !!ok);
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      else if (e.key === 'Enter' && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); finish(btns[def >= 0 ? def : 0].value); }
+    };
+    btns.forEach(b => { const el = document.createElement('button'); el.type = 'button'; el.className = 'b98' + (b.def ? ' def' : ''); el.textContent = b.label; el.addEventListener('click', () => finish(b.value)); bar.appendChild(el); });
+    d.querySelector('.tbtn').addEventListener('click', () => finish(false));
+    document.addEventListener('keydown', onKey, true);
+    modal.appendChild(d);
+    const f = o.focus ? d.querySelector(o.focus) : bar.children[def >= 0 ? def : 0];
+    if (f) f.focus({ preventScroll: true });
+  });
+}
+
+/* =================================================================== power-on self test */
+async function runPost() {
+  const el = $('#post'); el.hidden = false; el.textContent = '';
+  let skip = false; const onSkip = () => { skip = true; };
+  addEventListener('keydown', onSkip, { once: true }); el.addEventListener('pointerdown', onSkip, { once: true });
+  const w = ms => (skip ? Promise.resolve() : sleep(ms));
+  const L = async (t, ms) => { el.textContent += t + '\n'; await w(ms === undefined ? 90 : ms); };
+  await L('BDAY-BIOS (C) 1998 51 Software, Inc.', 140); await L('Version 5.1.33', 60); await L('', 40);
+  await L('Main Processor : Pentium(R) MMX 233MHz', 110);
+  const base = el.textContent;
+  for (let m = 0; m < 51200; m += 3200) { el.textContent = base + 'Memory Testing : ' + m + 'K'; await w(30); }
+  el.textContent = base + 'Memory Testing : 51200K OK\n';
+  await L('', 40); await L('Detecting IDE Primary Master   ... BDAY-HDD 5.1GB'); await L('Detecting IDE Secondary Master ... CD-ROM 33X'); await L('', 60);
+  await L('Booting from C: ...', 420); await L('Starting bday-srv ...', 520);
+  el.hidden = true; removeEventListener('keydown', onSkip);
+}
+
+/* =================================================================== win sequence */
+let lastPlain = '';
+async function bsod() {
+  const el = $('#bsod'); el.hidden = false;
+  await new Promise(res => {
+    let done = false; const t0 = Date.now();
+    const fin = () => { if (done) return; done = true; removeEventListener('keydown', h); el.removeEventListener('pointerdown', h); res(); };
+    const h = () => { if (Date.now() - t0 > 700) fin(); };
+    addEventListener('keydown', h); el.addEventListener('pointerdown', h); setTimeout(fin, 2400);
+  });
+  el.hidden = true;
+}
+async function playWin(w_) {
+  lastPlain = w_.plain; won = { key: w_.key }; save();
+  const r = reduced();
+  const stages = ['deriving key  (PBKDF2-SHA256 x150000)', 'checking the GCM authentication tag', 'unwrapping payload.enc', 'decrypting 5 fragments into 1 secret'];
+  const bar = addLine('', 'bar'); const W = 24, total = r ? 500 : 3600, t0 = Date.now();
+  for (;;) {
+    const p = Math.min(1, (Date.now() - t0) / total), filled = Math.round(p * W);
+    bar.textContent = '[' + '#'.repeat(filled) + '-'.repeat(W - filled) + '] ' + String(Math.floor(p * 100)).padStart(3) + '%  ' + stages[Math.min(stages.length - 1, Math.floor(p * stages.length))];
+    scrollEnd(); if (p >= 1) break; await sleep(60);
+  }
+  emitOut('out', A('1;35', 'payload decrypted. 0 errors, 0 warnings.') + '\n');
+  await sleep(r ? 0 : 600);
+  if (!r) { app.classList.add('glitch'); await sleep(950); app.classList.remove('glitch'); await bsod(); }
+  app.style.transition = 'none'; app.classList.add('fade');
+  showCard(false);
+}
+function showCard(skipTyping) {
+  document.title = 'Happy 51st birthday, Dad';
+  document.documentElement.classList.add('won');   // dark page behind the fading-in card (no teal flash)
+  card.hidden = false; void card.offsetWidth; card.classList.add('show');
+  sig.classList.remove('show'); msg.textContent = ''; replayBtn.style.visibility = 'hidden';
+  typeMessage(lastPlain, skipTyping || reduced());
+  if (!reduced()) fireConfetti();
+}
+let typeRun = 0;
+async function typeMessage(text, instant) {
+  const id = ++typeRun; let skip = false;
+  const onSkip = () => { skip = true; };
+  card.addEventListener('pointerdown', onSkip, { once: true });
+  msg.classList.add('typing');
+  if (instant) { msg.textContent = text; }
+  else {
+    const d = Math.max(12, Math.min(38, 14000 / Math.max(1, text.length)));
+    let shown = '';
+    for (const ch of Array.from(text)) {
+      if (id !== typeRun) return;
+      if (skip) break;
+      shown += ch; msg.textContent = shown;
+      await sleep(d * (/[.!?]/.test(ch) ? 7 : /[,;:\n]/.test(ch) ? 3.5 : 0.7 + Math.random() * 0.7));
+    }
+    msg.textContent = text;
+  }
+  if (id !== typeRun) return;
+  msg.classList.remove('typing'); card.removeEventListener('pointerdown', onSkip);
+  sig.classList.add('show'); replayBtn.style.visibility = 'visible';
+}
+replayBtn.addEventListener('click', () => { typeRun++; showCard(false); });
+
+/* =================================================================== confetti */
+let confettiRun = 0;
+function fireConfetti() {
+  const id = ++confettiRun, ctx = canvas.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const resize = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; };
+  resize(); window.addEventListener('resize', resize);
+  const colors = ['#ff5fa8', '#ff9ccb', '#ffd1e6', '#7dffa8', '#c9ffdc', '#ffe27a', '#ffffff'];
+  const parts = [];
+  const spawn = (n, x, y, spread, speed) => {
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (Math.random() - .5) * spread, v = (speed * (.5 + Math.random())) * dpr;
+      parts.push({ x: x * dpr, y: y * dpr, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - .5) * .35, s: (5 + Math.random() * 7) * dpr, c: colors[Math.floor(Math.random() * colors.length)], round: Math.random() < .28 });
+    }
+  };
+  const W = () => innerWidth, H = () => innerHeight;
+  spawn(120, W() / 2, H() * .62, 1.5, 17); spawn(60, W() * .12, H() * .9, .9, 18); spawn(60, W() * .88, H() * .9, .9, 18);
+  const t0 = Date.now();
+  (function frame() {
+    if (id !== confettiRun) { ctx.clearRect(0, 0, canvas.width, canvas.height); window.removeEventListener('resize', resize); return; }
+    const age = Date.now() - t0;
+    if (age < 5500 && Math.random() < .5) spawn(2, Math.random() * W(), -10, 0.4, -3);
+    if ((age > 1800 && age < 1900) || (age > 3600 && age < 3700)) spawn(70, Math.random() * W(), H() * .75, 1.4, 15);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.vy += .34 * dpr; p.vx *= .992; p.vy *= .992; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      if (p.y > canvas.height + 30) { parts.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2.4, 0, 6.28); ctx.fill(); } else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      ctx.restore();
+    }
+    if (parts.length || age < 5500) requestAnimationFrame(frame); else { ctx.clearRect(0, 0, canvas.width, canvas.height); window.removeEventListener('resize', resize); }
+  })();
+}
+
+/* =================================================================== mobile keyboard / viewport */
+if (window.visualViewport) {
+  let maxH = 0;
+  const fit = () => {
+    const vv = window.visualViewport; maxH = Math.max(maxH, vv.height);
+    app.style.height = vv.height + 'px'; app.style.top = vv.offsetTop + 'px'; app.style.bottom = 'auto';
+    app.classList.toggle('kbd', isCompact() && vv.height < maxH * 0.75);   // keyboard open: give the terminal the room
+    scrollEnd();
+  };
+  window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit);
+}
+
+/* =================================================================== go */
+(async function init() {
+  shell = Eng.createShell({ data: DATA, state: saved && saved.state, onChange: save });
+  layoutWin(); setActive(true);
+  if (won && won.key) {
+    let plain = null;
+    try { plain = await Eng.openBox(DATA.boxes.payload, won.key, DATA.iter); } catch (e) { plain = null; }
+    if (plain !== null) { lastPlain = plain; renderLog(); app.style.transition = 'none'; app.classList.add('fade'); setPrompt(shell.promptLabel()); showCard(true); return; }
+    won = null;
+  }
+  let forcePost = false;
+  try { forcePost = sessionStorage.getItem('bday51.post') === '1'; sessionStorage.removeItem('bday51.post'); } catch (e) { /* ignore */ }
+  if (!reduced() && (forcePost || !log.length)) await runPost();
+  if (log.length) {
+    renderLog(); emitOut('out', A('2', '[session restored]') + '\n', false); setPrompt(shell.promptLabel()); scrollEnd(); focusInput();
+  } else await boot(true);
+})();
+})();
+
+</script>
+</body>
+</html>
